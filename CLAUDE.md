@@ -605,9 +605,10 @@ Follow this development sequence.
 
 ### Phase 3 — Employee Portal
 
-- [ ] Employee identification.
-- [ ] Employee record creation.
+- [x] Employee identification.
+        - Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP). An admin-side name edit and audit log viewer come in Phases 4–5; until then, abuse is reversed with SQL.
 - [ ] Ticket submission.
+- [ ] Employee record creation.
 - [ ] Employee ticket listing.
 - [ ] Ticket details.
 - [ ] Ticket comments.
