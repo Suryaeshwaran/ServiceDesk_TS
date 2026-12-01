@@ -1,0 +1,669 @@
+# CLAUDE.md
+
+# ServiceDesk — Project Guidelines
+
+## 1. Project Overview
+
+ServiceDesk is a web-based IT support ticket management application designed for a small shipping company.
+
+The application allows employees to raise IT support tickets and IT administrators to manage, assign, track and resolve them.
+
+### Project Goals
+
+- Simple employee ticket submission.
+- Centralized IT ticket management.
+- Ticket assignment and status tracking.
+- Communication between employees and IT administrators.
+- Ticket history and audit tracking.
+- Secure administrator authentication.
+- Responsive web interface.
+- Low-cost, maintainable and open-source-friendly architecture.
+
+### Expected Usage
+
+- Approximately 200 employees.
+- Approximately 30–50 simultaneous users.
+- Browser-based application.
+- Linux server deployment.
+
+---
+
+## 2. Technology Stack
+
+### Frontend
+
+- React
+- TypeScript
+- Vite
+- HTML5
+- CSS
+
+### Backend
+
+- Python 3.13
+- FastAPI
+- SQLAlchemy 2.0
+- Alembic
+- Pydantic
+
+### Database
+
+- PostgreSQL 17
+- Docker
+- Docker Compose
+
+### Development Environment
+
+- macOS (Apple Silicon M2)
+- Visual Studio Code
+- Node.js and npm
+- Python and uv
+- Git and GitHub
+
+---
+
+## 3. Project Structure
+
+Current project structure:
+
+```text
+serviceDesk_TS/
+│
+├── backend/
+│   ├── migration/
+│   │   └── versions/
+│   ├── main.py
+│   ├── database.py
+│   ├── models.py
+│   ├── alembic.ini
+│   ├── pyproject.toml
+│   ├── uv.lock
+│   ├── .env
+│   └── README.md
+│
+├── database/
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── docker-compose.yml
+├── .gitignore
+└── CLAUDE.md
+```
+
+Do not reorganize the existing project structure without approval.
+
+---
+
+## 4. Application Portals
+
+The application has two separate portals.
+
+### 4.1 Employee Portal
+
+Default route:
+
+`/`
+
+Employees can:
+
+- Enter Employee ID and Name.
+- Submit new IT support tickets.
+- View their previously submitted tickets.
+- View ticket status and priority.
+- Add comments to their tickets.
+- Upload supporting attachments.
+- View ticket history where appropriate.
+
+#### Employee Identification Rules
+
+- Employee ID is the unique employee identifier.
+- Employee Name is descriptive information only.
+- Employee lookup must use Employee ID only.
+- Never use Employee Name for employee lookup or ticket ownership.
+- If an Employee ID does not exist, create the employee record during first ticket submission.
+- If an Employee ID already exists, use the existing employee record.
+- Do not create duplicate employee records because of a name mismatch.
+- Do not silently overwrite an existing employee name.
+
+**Security limitation:**
+
+Employee ID and Name are not authentication credentials.
+
+Anyone who knows an employee ID may potentially access that employee's tickets under this design. Do not describe this portal as securely authenticated.
+
+Keep this limitation documented and do not introduce claims of verified employee identity.
+
+### 4.2 Administrator Portal
+
+Default route:
+
+`/admin`
+
+Administrator login requires:
+
+- Administrator ID
+- Password
+
+Administrators can:
+
+- View all support tickets.
+- Assign tickets to administrators.
+- Change ticket priority.
+- Update ticket status.
+- Communicate through ticket comments.
+- View and manage attachments.
+- Record resolution details.
+- Manage ticket categories.
+- Review ticket history.
+- View audit logs.
+- Manage administrator accounts and roles.
+
+---
+
+## 5. Authentication and Authorization
+
+Administrator authentication must follow these requirements:
+
+- Secure password hashing using Argon2id.
+- Never store plaintext passwords.
+- Secure HTTP-only session cookies.
+- Session expiration and logout.
+- Session revocation.
+- Login rate limiting.
+- Backend authorization on every protected endpoint.
+- Role-based access control.
+- HTTPS in production.
+- Audit logging for security-sensitive operations.
+
+Do not rely on hiding frontend controls as an authorization mechanism.
+
+Employees and administrators must remain separate account types.
+
+Employees do not have administrator passwords.
+
+---
+
+## 6. Database Design
+
+PostgreSQL is the primary database.
+
+SQLAlchemy models define the database structure.
+
+Alembic manages database schema migrations.
+
+### Current Database Tables
+
+| Table              | Purpose                 |
+| ------------------ | ----------------------- |
+| employees          | Employee information    |
+| roles              | Administrator roles     |
+| admin_users        | Administrator accounts |
+| ticket_categories  | Ticket categories       |
+| tickets            | Support tickets         |
+| ticket_comments    | Ticket conversations    |
+| ticket_attachments | Attachment metadata    |
+| ticket_history     | Ticket change history   |
+| audit_logs         | Administrator activity |
+| admin_sessions     | Administrator sessions |
+
+There are currently 10 application tables.
+
+### Important Relationships
+
+- One employee can create multiple tickets.
+- One role can be assigned to multiple administrators.
+- One administrator can be assigned multiple tickets.
+- One ticket belongs to one employee.
+- One ticket belongs to one category.
+- One ticket can have multiple comments.
+- One ticket can have multiple attachments.
+- One ticket can have multiple history records.
+- Administrator sessions belong to administrators.
+
+### Database Rules
+
+- Employee ID must be unique.
+- Administrator ID must be unique.
+- Ticket number must be unique.
+- Category name must be unique.
+- Ticket assignment is optional.
+- Foreign keys must maintain referential integrity.
+- Use appropriate database constraints.
+- Avoid unnecessary duplicate information.
+- Use timezone-aware timestamps.
+- Never modify existing database schema manually without considering Alembic migrations.
+
+### Migration Workflow
+
+From the backend directory:
+
+Generate migration:
+
+```bash
+uv run alembic revision --autogenerate -m "describe change"
+```
+
+Inspect the generated migration.
+
+Apply migration:
+
+```bash
+uv run alembic upgrade head
+```
+
+Check current revision:
+
+```bash
+uv run alembic current
+```
+
+Do not automatically apply migrations without reviewing generated changes.
+
+Never delete existing migration files or modify applied migration history casually.
+
+---
+
+## 7. Ticket Management
+
+### Ticket Fields
+
+- Ticket number
+- Employee
+- Category
+- Subject
+- Description
+- Requested priority
+- Current priority
+- Status
+- Assigned administrator
+- Resolution notes
+- Due date
+- Created timestamp
+- Updated timestamp
+- Resolved timestamp
+- Closed timestamp
+
+### Ticket Categories
+
+Initial categories:
+
+1. Hardware
+2. Software
+3. Network
+4. Email
+5. Printer
+6. Server
+7. Access / Permission
+8. Other
+
+Categories must be maintained in the `ticket_categories` table.
+
+### Priority Levels
+
+- Low
+- Medium
+- High
+- Critical
+
+Employees can suggest a priority.
+
+Administrators can change the working priority.
+
+The `requested_priority` field stores the employee's suggestion.
+
+The `priority` field stores the current priority.
+
+### Ticket Status
+
+Initial statuses:
+
+- Open
+- In Progress
+- Pending
+- Resolved
+- Closed
+
+A resolved ticket may be reopened when necessary.
+
+Ticket status transitions must be validated by the backend.
+
+---
+
+## 8. Ticket Comments and Attachments
+
+### Comments
+
+Both employees and administrators can communicate through ticket comments.
+
+Every comment must identify its author.
+
+Supported author types:
+
+- Employee
+- Admin
+
+The database must ensure that exactly one corresponding author ID is populated.
+
+### Attachments
+
+Attachments store metadata in PostgreSQL.
+
+Actual file contents must be stored separately using a suitable file-storage mechanism.
+
+Store:
+
+- Original filename
+- Storage path
+- Content type
+- File size
+- Ticket reference
+- Uploader information
+- Upload timestamp
+
+Implement file-size limits, allowed file types and secure file handling.
+
+Never trust a filename or content type supplied by a client.
+
+---
+
+## 9. Ticket History and Audit Logging
+
+### Ticket History
+
+Record important ticket changes, including:
+
+- Ticket creation
+- Status changes
+- Priority changes
+- Assignment changes
+- Resolution
+- Reopening
+- Closure
+
+Maintain old and new values where applicable.
+
+### Audit Logs
+
+Record important administrator activities, including:
+
+- Login and logout
+- Failed login attempts
+- Ticket assignment
+- Ticket updates
+- Category management
+- Administrator account changes
+- Role changes
+
+Audit records should not be silently modified or deleted through normal application workflows.
+
+---
+
+## 10. Development Commands
+
+### Start PostgreSQL
+
+From the project root:
+
+```bash
+docker compose up -d
+```
+
+Check container status:
+
+```bash
+docker ps
+```
+
+Stop PostgreSQL:
+
+```bash
+docker compose down
+```
+
+Do not use `docker compose down -v` unless intentionally deleting the development database volume.
+
+### Start Backend
+
+From the backend directory:
+
+```bash
+uv run uvicorn main:app --reload
+```
+
+Backend:
+
+`http://127.0.0.1:8000`
+
+API documentation:
+
+`http://127.0.0.1:8000/docs`
+
+Health endpoint:
+
+`http://127.0.0.1:8000/health`
+
+Database health endpoint:
+
+`http://127.0.0.1:8000/db-health`
+
+### Start Frontend
+
+From the frontend directory:
+
+```bash
+npm run dev
+```
+
+Vite development server:
+
+`http://localhost:5173`
+
+Install frontend dependencies:
+
+```bash
+npm install
+```
+
+Build frontend:
+
+```bash
+npm run build
+```
+
+---
+
+## 11. Development Guidelines
+
+Follow these rules whenever making changes.
+
+### General
+
+- Understand the existing code before modifying it.
+- Explain the proposed change before implementing complex features.
+- Work incrementally.
+- Avoid unnecessary dependencies.
+- Prefer simple, maintainable solutions.
+- Do not introduce unnecessary abstractions.
+- Do not change unrelated files.
+- Preserve existing functionality.
+- Do not invent requirements.
+- Ask for clarification when important business rules are unclear.
+
+### Backend
+
+- Use FastAPI for API development.
+- Use SQLAlchemy 2.0 ORM.
+- Use Pydantic schemas for request and response validation.
+- Keep database models, API schemas and business logic separate as the project grows.
+- Use dependency injection for database sessions.
+- Handle exceptions properly.
+- Validate input on the backend.
+- Use transactions for operations involving multiple database changes.
+- Never expose password hashes or session tokens through API responses.
+
+### Frontend
+
+- Use React functional components.
+- Use TypeScript types and interfaces.
+- Keep components reusable.
+- Separate API communication from UI components.
+- Handle loading, error and empty states.
+- Make the interface responsive.
+- Avoid duplicating business logic already implemented in the backend.
+
+### Database
+
+- Use Alembic for schema changes.
+- Review every autogenerated migration.
+- Avoid destructive database operations.
+- Use indexes for frequently queried columns where appropriate.
+- Use parameterized queries and ORM operations.
+- Preserve foreign-key integrity.
+
+### Git
+
+- Do not commit `.env` files.
+- Do not commit passwords, API keys or secrets.
+- Do not commit `node_modules/`, `.venv/` or build output.
+- Use meaningful commit messages.
+- Keep the repository clean.
+
+---
+
+## 12. Testing and Data Management
+
+Maintain a clear separation between reference data, test data and production data.
+
+### Reference Data
+
+Keep:
+
+- Default ticket categories.
+- Administrator role.
+
+### Test Data
+
+Temporary test records may include:
+
+- Employees
+- Administrator accounts
+- Tickets
+- Comments
+- Attachments
+- Ticket history
+- Audit logs
+- Sessions
+
+Clean up test data after testing when appropriate.
+
+Do not delete reference data during test cleanup.
+
+### Database Environments
+
+Maintain separate development and production databases.
+
+Never run test cleanup scripts against production.
+
+Never reset or drop a database without explicit confirmation.
+
+---
+
+## 13. Implementation Roadmap
+
+Follow this development sequence.
+
+### Phase 1 — Foundation
+
+- [x] React + TypeScript frontend setup.
+- [x] FastAPI backend setup.
+- [x] PostgreSQL Docker setup.
+- [x] SQLAlchemy setup.
+- [x] Alembic setup.
+- [x] Initial 10 database tables.
+- [x] Database schema verification.
+- [x] Insert initial reference data.
+
+### Phase 2 — Administrator Authentication
+
+- [x] Administrator login.
+- [x] Password hashing.
+- [x] Session management.
+- [x] Administrator login.
+- [x] Logout.
+- [ ] Authorization.
+- [ ] Role management.
+- [ ] Login rate limiting.
+
+### Phase 3 — Employee Portal
+
+- [ ] Employee identification.
+- [ ] Employee record creation.
+- [ ] Ticket submission.
+- [ ] Employee ticket listing.
+- [ ] Ticket details.
+- [ ] Ticket comments.
+- [ ] Attachment upload.
+
+### Phase 4 — Administrator Portal
+
+- [ ] Administrator dashboard.
+- [ ] Ticket listing.
+- [ ] Ticket filtering and searching.
+- [ ] Ticket assignment.
+- [ ] Priority management.
+- [ ] Status management.
+- [ ] Ticket comments.
+- [ ] Attachment management.
+- [ ] Resolution and closure.
+
+### Phase 5 — Management and Reporting
+
+- [ ] Ticket history.
+- [ ] Audit log viewer.
+- [ ] Category management.
+- [ ] Administrator management.
+- [ ] Dashboard statistics.
+- [ ] Reports.
+
+### Phase 6 — Testing and Deployment
+
+- [ ] Backend tests.
+- [ ] Frontend tests.
+- [ ] Security testing.
+- [ ] Database backup and restore.
+- [ ] Docker deployment.
+- [ ] Linux server setup.
+- [ ] Nginx reverse proxy.
+- [ ] HTTPS configuration.
+- [ ] Production deployment.
+
+---
+
+## 14. Important Instructions for Claude
+
+Before making any code changes:
+
+1. Inspect the relevant existing files.
+2. Understand the current project structure.
+3. Identify dependencies and affected components.
+4. Explain the proposed changes briefly.
+5. Modify only the files required for the task.
+6. Do not overwrite existing working code unnecessarily.
+7. Do not modify database migrations that have already been applied.
+8. Generate a new Alembic migration for schema changes.
+9. Never delete database records without explicit approval.
+10. Provide the exact commands needed to verify the changes.
+
+When providing code changes:
+
+- Mention the exact filename.
+- Provide complete code when creating a new file.
+- For small changes, show the exact section to modify.
+- Avoid unrelated refactoring.
+- Explain important technical decisions in simple language.
+
+**Primary objective:** Build a reliable, secure, maintainable and practical IT ServiceDesk application without unnecessary complexity.
