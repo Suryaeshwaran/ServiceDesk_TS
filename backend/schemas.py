@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
@@ -65,3 +65,37 @@ class EmployeePublic(BaseModel):
 
     employee_id: str
     full_name: str    
+Priority = Literal["Low", "Medium", "High", "Critical"]
+
+
+class CategoryPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str | None
+
+
+class TicketCreateRequest(BaseModel):
+    employee_id: EmployeeIdStr
+    full_name: EmployeeNameStr
+    category_id: int = Field(gt=0)
+    subject: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ]
+    description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+    ]
+    requested_priority: Priority = "Medium"
+
+
+class TicketCreated(BaseModel):
+    ticket_number: str
+    subject: str
+    category_name: str
+    requested_priority: str
+    priority: str
+    status: str
+    created_at: datetime
+    employee_id: str
+    employee_name: str

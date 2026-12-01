@@ -1,4 +1,4 @@
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, Link } from 'react-router-dom'
 import { clearEmployeeIdentity, getEmployeeIdentity } from '../employeeIdentity'
 
 export default function EmployeeHomePage() {
@@ -20,7 +20,9 @@ export default function EmployeeHomePage() {
       <p>
         Continuing as {identity.full_name} ({identity.employee_id})
       </p>
-      <p>Ticket submission is coming in the next step.</p>
+      <p>
+        <Link to="/portal/new">Raise a new ticket</Link>
+      </p>
       <button type="button" onClick={handleSwitch}>
         Not you? Switch employee
       </button>

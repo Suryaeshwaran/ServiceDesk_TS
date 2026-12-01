@@ -1,5 +1,13 @@
+import type {
+  EmployeeIdentifyResult,
+  EmployeeIdentity,
+} from '../types/employee'
+import type {
+  Category,
+  TicketCreated,
+  TicketCreateInput,
+} from '../types/ticket'
 import { request } from './client'
-import type { EmployeeIdentifyResult, EmployeeIdentity } from '../types/employee'
 
 export function identifyEmployee(
   employeeId: string,
@@ -10,6 +18,7 @@ export function identifyEmployee(
     body: JSON.stringify({ employee_id: employeeId, full_name: fullName }),
   })
 }
+
 export function correctEmployeeName(
   employeeId: string,
   fullName: string,
@@ -17,5 +26,16 @@ export function correctEmployeeName(
   return request<EmployeeIdentity>('/api/employee/correct-name', {
     method: 'POST',
     body: JSON.stringify({ employee_id: employeeId, full_name: fullName }),
+  })
+}
+
+export function getCategories(): Promise<Category[]> {
+  return request<Category[]>('/api/employee/categories')
+}
+
+export function submitTicket(input: TicketCreateInput): Promise<TicketCreated> {
+  return request<TicketCreated>('/api/employee/tickets', {
+    method: 'POST',
+    body: JSON.stringify(input),
   })
 }
