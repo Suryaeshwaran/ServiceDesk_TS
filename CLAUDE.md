@@ -606,12 +606,12 @@ Follow this development sequence.
 
 ### Phase 3 — Employee Portal
 
-- [x] Employee identification.
-        - Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP). An admin-side name edit and audit log viewer come in Phases 4–5; until then, abuse is reversed with SQL.
-- [x] Ticket submission.
-        - Ticket numbers use the format `TKT-<year>-<6-digit number>` (for example `TKT-2026-000123`). The number restarts at 1 each year and is taken atomically from `ticket_number_counters` inside the ticket-creation transaction. The year follows the `APP_TIMEZONE` setting.
+- [x] Employee identification.    
+    - Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP). An admin-side name edit and audit log viewer come in Phases 4–5; until then, abuse is reversed with SQL.
+- [x] Ticket submission.    
+    - Ticket numbers use the format `TKT-<year>-<6-digit number>` (for example `TKT-2026-000123`). The number restarts at 1 each year and is taken atomically from `ticket_number_counters` inside the ticket-creation transaction. The year follows the `APP_TIMEZONE` setting.
 - [x] Employee record creation.
-        - Employee record happens only on successful completion of Ticket creation.
+    - Employee record happens only on successful completion of Ticket creation.
 - [ ] Employee ticket listing.
 - [ ] Ticket details.
 - [ ] Ticket comments.
