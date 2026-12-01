@@ -594,9 +594,14 @@ Follow this development sequence.
 - [x] Session management.
 - [x] Administrator login.
 - [x] Logout.
-- [ ] Authorization.
-- [ ] Role management.
-- [ ] Login rate limiting.
+- [x] Authorization.
+- [x] Role management.
+    - Single role (`Administrator`) held as reference data; no role CRUD endpoints.
+    - Roles are enforced by `require_roles()`. New roles can be added later via a migration if needed.
+- [x] Login rate limiting.
+  - 10 failed attempts per admin ID and 20 per IP within 15 minutes, then 429.
+  - Counted from `audit_logs` (`login_failed`); blocked attempts logged as `login_rate_limited`.
+  - Production: Nginx must pass the real client IP (X-Forwarded-For) and uvicorn must run with --proxy-headers; add Nginx `limit_req` on the login endpoint.
 
 ### Phase 3 — Employee Portal
 

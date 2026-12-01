@@ -1,8 +1,9 @@
+import math
 import os
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -23,6 +24,10 @@ SESSION_COOKIE_NAME = "sd_admin_session"
 SESSION_LIFETIME = timedelta(hours=8)
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 ACTIVITY_UPDATE_INTERVAL = timedelta(minutes=1)
+ROLE_ADMINISTRATOR = "Administrator"
+LOGIN_WINDOW = timedelta(minutes=int(os.getenv("LOGIN_WINDOW_MINUTES", "15")))
+MAX_FAILED_PER_ADMIN_ID = int(os.getenv("LOGIN_MAX_FAILED_PER_ADMIN_ID", "10"))
+MAX_FAILED_PER_IP = int(os.getenv("LOGIN_MAX_FAILED_PER_IP", "20"))
 
 def _to_public(admin: AdminUser) -> AdminPublic:
     return AdminPublic(
@@ -54,6 +59,55 @@ def _audit(
         )
     )
 
+def _enforce_login_rate_limit(
+    db: Session, request: Request, attempted_id: str
+) -> None:
+    now = datetime.now(timezone.utc)
+    since = now - LOGIN_WINDOW
+    ip = request.client.host if request.client else None
+
+    checks = [("admin_id", AuditLog.entity_id == attempted_id, MAX_FAILED_PER_ADMIN_ID)]
+    if ip:
+        checks.append(("ip", AuditLog.ip_address == ip, MAX_FAILED_PER_IP))
+
+    blocked_by: list[str] = []
+    retry_after = 1
+
+    for name, condition, limit in checks:
+        conditions = (
+            AuditLog.action == "login_failed",
+            AuditLog.created_at > since,
+            condition,
+        )
+        count = db.scalar(select(func.count()).select_from(AuditLog).where(*conditions))
+        if count >= limit:
+            # The failure that must age out before the count drops below the limit
+            oldest_relevant = db.scalar(
+                select(AuditLog.created_at)
+                .where(*conditions)
+                .order_by(AuditLog.created_at.asc())
+                .offset(count - limit)
+                .limit(1)
+            )
+            wait = math.ceil((oldest_relevant + LOGIN_WINDOW - now).total_seconds())
+            retry_after = max(retry_after, wait)
+            blocked_by.append(name)
+
+    if blocked_by:
+        _audit(
+            db,
+            request,
+            "login_rate_limited",
+            None,
+            attempted_id,
+            {"blocked_by": blocked_by},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
 
 @router.post("/login", response_model=AdminPublic)
 def login(
@@ -62,6 +116,8 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ):
+    _enforce_login_rate_limit(db, request, payload.admin_id)
+
     admin = db.scalar(
         select(AdminUser).where(AdminUser.admin_id == payload.admin_id)
     )
@@ -197,3 +253,32 @@ def logout(request: Request, db: Session = Depends(get_db)):
         samesite="lax",
     )
     return response
+def require_roles(*allowed_roles: str):
+    """Dependency factory: allow only admins whose role is in allowed_roles."""
+
+    def checker(
+        request: Request,
+        admin: AdminUser = Depends(get_current_admin),
+        db: Session = Depends(get_db),
+    ) -> AdminUser:
+        if admin.role.role_name not in allowed_roles:
+            _audit(
+                db,
+                request,
+                "access_denied",
+                admin.id,
+                admin.admin_id,
+                {
+                    "method": request.method,
+                    "path": request.url.path,
+                    "required_roles": list(allowed_roles),
+                },
+            )
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to perform this action",
+            )
+        return admin
+
+    return checker
