@@ -104,6 +104,7 @@ export default function NewTicketPage() {
           <button type="button" onClick={resetForm}>
             Submit another ticket
           </button>
+          <Link to="/portal/tickets">View my tickets</Link>
           <Link to="/portal">Back to portal</Link>
         </div>
       </main>

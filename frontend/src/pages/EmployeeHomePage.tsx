@@ -23,6 +23,9 @@ export default function EmployeeHomePage() {
       <p>
         <Link to="/portal/new">Raise a new ticket</Link>
       </p>
+      <p>
+        <Link to="/portal/tickets">My tickets</Link>
+      </p>
       <button type="button" onClick={handleSwitch}>
         Not you? Switch employee
       </button>

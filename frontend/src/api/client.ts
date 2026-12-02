@@ -11,10 +11,14 @@ export async function request<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  const { headers, ...rest } = options
   const response = await fetch(path, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
+    ...rest,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(headers as Record<string, string> | undefined),
+    },
   })
 
   if (!response.ok) {

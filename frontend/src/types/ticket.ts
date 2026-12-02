@@ -28,3 +28,13 @@ export interface TicketCreated {
   employee_id: string
   employee_name: string
 }
+
+export interface TicketSummary {
+  ticket_number: string
+  subject: string
+  category_name: string
+  status: string
+  priority: string
+  created_at: string
+  updated_at: string
+}

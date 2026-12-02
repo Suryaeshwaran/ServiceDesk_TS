@@ -6,8 +6,11 @@ import type {
   Category,
   TicketCreated,
   TicketCreateInput,
+  TicketSummary,
 } from '../types/ticket'
+
 import { request } from './client'
+
 
 export function identifyEmployee(
   employeeId: string,
@@ -37,5 +40,11 @@ export function submitTicket(input: TicketCreateInput): Promise<TicketCreated> {
   return request<TicketCreated>('/api/employee/tickets', {
     method: 'POST',
     body: JSON.stringify(input),
+  })
+}
+
+export function getMyTickets(employeeId: string): Promise<TicketSummary[]> {
+  return request<TicketSummary[]>('/api/employee/tickets', {
+    headers: { 'X-Employee-ID': employeeId },
   })
 }

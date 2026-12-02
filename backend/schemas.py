@@ -99,3 +99,12 @@ class TicketCreated(BaseModel):
     created_at: datetime
     employee_id: str
     employee_name: str
+
+class TicketSummary(BaseModel):
+    ticket_number: str
+    subject: str
+    category_name: str
+    status: str
+    priority: str
+    created_at: datetime
+    updated_at: datetime    

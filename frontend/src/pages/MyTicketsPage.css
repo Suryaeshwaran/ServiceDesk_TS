@@ -1,0 +1,43 @@
+.my-tickets {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.my-tickets h1 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.my-tickets__actions {
+  display: flex;
+  gap: 16px;
+}
+
+.my-tickets__error {
+  color: #b00020;
+}
+
+.my-tickets__table-wrap {
+  overflow-x: auto;
+}
+
+.my-tickets__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.my-tickets__table th,
+.my-tickets__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.my-tickets__table td:nth-child(2) {
+  white-space: normal;
+  min-width: 200px;
+}

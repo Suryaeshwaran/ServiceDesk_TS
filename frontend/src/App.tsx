@@ -4,6 +4,7 @@ import AdminLoginPage from './pages/AdminLoginPage'
 import EmployeeHomePage from './pages/EmployeeHomePage'
 import EmployeeIdentifyPage from './pages/EmployeeIdentifyPage'
 import NewTicketPage from './pages/NewTicketPage'
+import MyTicketsPage from './pages/MyTicketsPage'
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/portal/new" element={<NewTicketPage />} />
         <Route path="/admin" element={<AdminLoginPage />} />
         <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+        <Route path="/portal/tickets" element={<MyTicketsPage />} />
         <Route path="*" element={<p>Page not found</p>} />
       </Routes>
     </BrowserRouter>

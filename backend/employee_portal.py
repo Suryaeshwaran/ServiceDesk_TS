@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
-from models import AuditLog, Employee, TicketCategory
+from models import AuditLog, Employee, Ticket, TicketCategory
 from schemas import (
     CategoryPublic,
     EmployeeCorrectNameRequest,
@@ -12,10 +12,29 @@ from schemas import (
     EmployeePublic,
     TicketCreated,
     TicketCreateRequest,
+    TicketSummary,
 )
 from ticket_service import create_ticket, get_or_create_employee
 
 router = APIRouter(prefix="/api/employee", tags=["employee-portal"])
+
+MAX_LISTED_TICKETS = 200
+
+
+def get_employee_id(
+    x_employee_id: str = Header(..., max_length=50),
+) -> str:
+    """Employee ID from the request header, normalised like everywhere else.
+
+    This is identification only, not authentication.
+    """
+    employee_id = x_employee_id.strip().upper()
+    if not employee_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Employee ID is required",
+        )
+    return employee_id
 
 
 def _normalise(name: str) -> str:
@@ -127,3 +146,34 @@ def submit_ticket(payload: TicketCreateRequest, db: Session = Depends(get_db)):
         employee_id=employee.employee_id,
         employee_name=employee.full_name,
     )
+
+@router.get("/tickets", response_model=list[TicketSummary])
+def list_my_tickets(
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    employee = db.scalar(select(Employee).where(Employee.employee_id == employee_id))
+    if employee is None:
+        # Identified but has not submitted a ticket yet
+        return []
+
+    tickets = db.scalars(
+        select(Ticket)
+        .where(Ticket.employee_id == employee.id)
+        .options(joinedload(Ticket.category))
+        .order_by(Ticket.created_at.desc(), Ticket.id.desc())
+        .limit(MAX_LISTED_TICKETS)
+    ).all()
+
+    return [
+        TicketSummary(
+            ticket_number=t.ticket_number,
+            subject=t.subject,
+            category_name=t.category.name,
+            status=t.status,
+            priority=t.priority,
+            created_at=t.created_at,
+            updated_at=t.updated_at,
+        )
+        for t in tickets
+    ]
