@@ -181,6 +181,14 @@ class TicketComment(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    __table_args__ = (
+        CheckConstraint(
+            "(author_type = 'Employee' AND employee_id IS NOT NULL AND admin_id IS NULL) OR "
+            "(author_type = 'Admin' AND admin_id IS NOT NULL AND employee_id IS NULL)",
+            name="ck_ticket_comments_author",
+        ),
+    )
+
     ticket = relationship("Ticket")
     employee = relationship("Employee")
     admin = relationship("AdminUser")

@@ -136,4 +136,18 @@ class TicketDetail(BaseModel):
     closed_at: datetime | None
     employee_id: str
     employee_name: str
-    history: list[TicketHistoryEntry]    
+    history: list[TicketHistoryEntry]
+
+class CommentCreateRequest(BaseModel):
+    comment: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+
+
+class CommentPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    author_type: str
+    comment: str
+    created_at: datetime        

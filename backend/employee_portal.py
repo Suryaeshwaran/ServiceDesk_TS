@@ -3,9 +3,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
-from models import AuditLog, Employee, Ticket, TicketCategory, TicketHistory
+from models import AuditLog, Employee, Ticket, TicketCategory, TicketComment, TicketHistory
 from schemas import (
     CategoryPublic,
+    CommentCreateRequest,
+    CommentPublic,
     EmployeeCorrectNameRequest,
     EmployeeIdentifyRequest,
     EmployeeIdentifyResponse,
@@ -42,6 +44,31 @@ def get_employee_id(
         )
     return employee_id
 
+
+def _get_owned_ticket(
+    db: Session, employee_id: str, ticket_number: str
+) -> tuple[Employee, Ticket]:
+    """Return the employee and ticket, or 404 if the ticket is not theirs."""
+    not_found = HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found"
+    )
+
+    employee = db.scalar(select(Employee).where(Employee.employee_id == employee_id))
+    if employee is None:
+        raise not_found
+
+    ticket = db.scalar(
+        select(Ticket)
+        .where(
+            Ticket.ticket_number == ticket_number.strip().upper(),
+            Ticket.employee_id == employee.id,
+        )
+        .options(joinedload(Ticket.category))
+    )
+    if ticket is None:
+        raise not_found
+
+    return employee, ticket
 
 def _normalise(name: str) -> str:
     return " ".join(name.split()).casefold()
@@ -237,3 +264,43 @@ def get_my_ticket(
         employee_name=employee.full_name,
         history=[TicketHistoryEntry.model_validate(h) for h in history],
     )
+
+@router.get("/tickets/{ticket_number}/comments", response_model=list[CommentPublic])
+def list_comments(
+    ticket_number: str,
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    _, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+
+    return db.scalars(
+        select(TicketComment)
+        .where(TicketComment.ticket_id == ticket.id)
+        .order_by(TicketComment.created_at.asc(), TicketComment.id.asc())
+    ).all()
+
+
+@router.post(
+    "/tickets/{ticket_number}/comments",
+    response_model=CommentPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_comment(
+    ticket_number: str,
+    payload: CommentCreateRequest,
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    employee, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+
+    comment = TicketComment(
+        ticket_id=ticket.id,
+        author_type="Employee",
+        employee_id=employee.id,
+        admin_id=None,
+        comment=payload.comment,
+    )
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment

@@ -615,7 +615,8 @@ Follow this development sequence.
 - [x] Employee ticket listing.
 - [x] Ticket details.
     - When Phase 4 builds admin status and priority changes, history entries for them must use field_name of status and priority to show up here.
-- [ ] Ticket comments.
+- [x] Ticket comments.
+    - Anyone who knows an Employee ID can also post comments on that employee's tickets; the comment appears as written by that employee.
 - [ ] Attachment upload.
 
 ### Phase 4 — Administrator Portal

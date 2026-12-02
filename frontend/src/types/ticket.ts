@@ -66,3 +66,10 @@ export interface TicketDetail {
   employee_name: string
   history: TicketHistoryEntry[]
 }
+
+export interface TicketComment {
+  id: number
+  author_type: string
+  comment: string
+  created_at: string
+}

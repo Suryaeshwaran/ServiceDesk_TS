@@ -8,6 +8,7 @@ import type {
   TicketCreateInput,
   TicketSummary,
   TicketDetail,
+  TicketComment,
 } from '../types/ticket'
 
 import { request } from './client'
@@ -57,5 +58,30 @@ export function getMyTicket(
   return request<TicketDetail>(
     `/api/employee/tickets/${encodeURIComponent(ticketNumber)}`,
     { headers: { 'X-Employee-ID': employeeId } },
+  )
+}
+
+export function getTicketComments(
+  employeeId: string,
+  ticketNumber: string,
+): Promise<TicketComment[]> {
+  return request<TicketComment[]>(
+    `/api/employee/tickets/${encodeURIComponent(ticketNumber)}/comments`,
+    { headers: { 'X-Employee-ID': employeeId } },
+  )
+}
+
+export function addTicketComment(
+  employeeId: string,
+  ticketNumber: string,
+  comment: string,
+): Promise<TicketComment> {
+  return request<TicketComment>(
+    `/api/employee/tickets/${encodeURIComponent(ticketNumber)}/comments`,
+    {
+      method: 'POST',
+      headers: { 'X-Employee-ID': employeeId },
+      body: JSON.stringify({ comment }),
+    },
   )
 }
