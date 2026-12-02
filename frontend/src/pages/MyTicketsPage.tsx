@@ -4,13 +4,8 @@ import { getMyTickets } from '../api/employeePortal'
 import { getEmployeeIdentity } from '../employeeIdentity'
 import type { TicketSummary } from '../types/ticket'
 import './MyTicketsPage.css'
+import { formatDateTime } from '../format'
 
-function formatDate(value: string): string {
-  return new Date(value).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
-}
 
 export default function MyTicketsPage() {
   const identity = getEmployeeIdentity()
@@ -80,12 +75,16 @@ export default function MyTicketsPage() {
           <tbody>
             {tickets.map((t) => (
               <tr key={t.ticket_number}>
-                <td>{t.ticket_number}</td>
+                <td>
+                  <Link to={`/portal/tickets/${t.ticket_number}`}>
+                    {t.ticket_number}
+                  </Link>
+                </td>
                 <td>{t.subject}</td>
                 <td>{t.category_name}</td>
                 <td>{t.status}</td>
                 <td>{t.priority}</td>
-                <td>{formatDate(t.created_at)}</td>
+                <td>{formatDateTime(t.created_at)}</td>
               </tr>
             ))}
           </tbody>

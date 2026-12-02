@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
-from models import AuditLog, Employee, Ticket, TicketCategory
+from models import AuditLog, Employee, Ticket, TicketCategory, TicketHistory
 from schemas import (
     CategoryPublic,
     EmployeeCorrectNameRequest,
@@ -12,6 +12,8 @@ from schemas import (
     EmployeePublic,
     TicketCreated,
     TicketCreateRequest,
+    TicketDetail,
+    TicketHistoryEntry,
     TicketSummary,
 )
 from ticket_service import create_ticket, get_or_create_employee
@@ -19,6 +21,10 @@ from ticket_service import create_ticket, get_or_create_employee
 router = APIRouter(prefix="/api/employee", tags=["employee-portal"])
 
 MAX_LISTED_TICKETS = 200
+
+# History fields employees may see. Anything else (for example assignment)
+# stays internal. Keep this in mind when admin history writing is built.
+EMPLOYEE_VISIBLE_HISTORY_FIELDS = ("status", "priority")
 
 
 def get_employee_id(
@@ -177,3 +183,57 @@ def list_my_tickets(
         )
         for t in tickets
     ]
+
+@router.get("/tickets/{ticket_number}", response_model=TicketDetail)
+def get_my_ticket(
+    ticket_number: str,
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    not_found = HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found"
+    )
+
+    employee = db.scalar(select(Employee).where(Employee.employee_id == employee_id))
+    if employee is None:
+        raise not_found
+
+    # The ticket must belong to this employee; otherwise it is "not found"
+    ticket = db.scalar(
+        select(Ticket)
+        .where(
+            Ticket.ticket_number == ticket_number.strip().upper(),
+            Ticket.employee_id == employee.id,
+        )
+        .options(joinedload(Ticket.category))
+    )
+    if ticket is None:
+        raise not_found
+
+    history = db.scalars(
+        select(TicketHistory)
+        .where(
+            TicketHistory.ticket_id == ticket.id,
+            TicketHistory.field_name.in_(EMPLOYEE_VISIBLE_HISTORY_FIELDS),
+        )
+        .order_by(TicketHistory.created_at.asc(), TicketHistory.id.asc())
+    ).all()
+
+    return TicketDetail(
+        ticket_number=ticket.ticket_number,
+        subject=ticket.subject,
+        description=ticket.description,
+        category_name=ticket.category.name,
+        requested_priority=ticket.requested_priority,
+        priority=ticket.priority,
+        status=ticket.status,
+        resolution_notes=ticket.resolution_notes,
+        due_at=ticket.due_at,
+        created_at=ticket.created_at,
+        updated_at=ticket.updated_at,
+        resolved_at=ticket.resolved_at,
+        closed_at=ticket.closed_at,
+        employee_id=employee.employee_id,
+        employee_name=employee.full_name,
+        history=[TicketHistoryEntry.model_validate(h) for h in history],
+    )

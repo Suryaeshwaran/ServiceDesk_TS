@@ -7,6 +7,7 @@ import type {
   TicketCreated,
   TicketCreateInput,
   TicketSummary,
+  TicketDetail,
 } from '../types/ticket'
 
 import { request } from './client'
@@ -47,4 +48,14 @@ export function getMyTickets(employeeId: string): Promise<TicketSummary[]> {
   return request<TicketSummary[]>('/api/employee/tickets', {
     headers: { 'X-Employee-ID': employeeId },
   })
+}
+
+export function getMyTicket(
+  employeeId: string,
+  ticketNumber: string,
+): Promise<TicketDetail> {
+  return request<TicketDetail>(
+    `/api/employee/tickets/${encodeURIComponent(ticketNumber)}`,
+    { headers: { 'X-Employee-ID': employeeId } },
+  )
 }

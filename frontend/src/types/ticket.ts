@@ -38,3 +38,31 @@ export interface TicketSummary {
   created_at: string
   updated_at: string
 }
+
+export interface TicketHistoryEntry {
+  action: string
+  field_name: string | null
+  old_value: string | null
+  new_value: string | null
+  actor_type: string
+  created_at: string
+}
+
+export interface TicketDetail {
+  ticket_number: string
+  subject: string
+  description: string
+  category_name: string
+  requested_priority: string
+  priority: string
+  status: string
+  resolution_notes: string | null
+  due_at: string | null
+  created_at: string
+  updated_at: string
+  resolved_at: string | null
+  closed_at: string | null
+  employee_id: string
+  employee_name: string
+  history: TicketHistoryEntry[]
+}

@@ -613,7 +613,8 @@ Follow this development sequence.
 - [x] Employee record creation.
     - Employee record creation happens only on successful completion of Ticket creation.
 - [x] Employee ticket listing.
-- [ ] Ticket details.
+- [x] Ticket details.
+    - When Phase 4 builds admin status and priority changes, history entries for them must use field_name of status and priority to show up here.
 - [ ] Ticket comments.
 - [ ] Attachment upload.
 

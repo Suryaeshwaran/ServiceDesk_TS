@@ -108,3 +108,32 @@ class TicketSummary(BaseModel):
     priority: str
     created_at: datetime
     updated_at: datetime    
+
+class TicketHistoryEntry(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    action: str
+    field_name: str | None
+    old_value: str | None
+    new_value: str | None
+    actor_type: str
+    created_at: datetime
+
+
+class TicketDetail(BaseModel):
+    ticket_number: str
+    subject: str
+    description: str
+    category_name: str
+    requested_priority: str
+    priority: str
+    status: str
+    resolution_notes: str | None
+    due_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    resolved_at: datetime | None
+    closed_at: datetime | None
+    employee_id: str
+    employee_name: str
+    history: list[TicketHistoryEntry]    
