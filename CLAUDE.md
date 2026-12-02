@@ -364,11 +364,13 @@ Store:
 - Ticket reference
 - Uploader information
 - Upload timestamp
-- Employees can delete attachments they uploaded themselves, except on Closed tickets. Deletion removes the file and is recorded in `audit_logs` (`attachment_deleted`). Anyone who knows an Employee ID can delete that employee's own uploads.
+
 
 Implement file-size limits, allowed file types and secure file handling.
 
 Never trust a filename or content type supplied by a client.
+
+- Employees can delete attachments they uploaded themselves, except on Closed tickets. Deletion removes the file and is recorded in `audit_logs` (`attachment_deleted`). Anyone who knows an Employee ID can delete that employee's own uploads.
 
 ---
 
@@ -621,6 +623,7 @@ Follow this development sequence.
 - [x] Attachment upload.
     - Limits: 10 MB per file and 5 files per ticket; PNG, JPG, PDF, TXT, LOG, CSV, DOCX and XLSX only. File type is verified from the file contents. Files are stored under random names in `ATTACHMENT_DIR` (default `backend/storage/attachments`, not committed) and served only through the owner-checked download endpoint as forced downloads. No virus scanning.
     - Anyone who knows an Employee ID can upload to and download from that employee's tickets.
+    - Employees can delete their own attached files as needed, except when the ticket is closed.
 
 ### Phase 4 — Administrator Portal
 
