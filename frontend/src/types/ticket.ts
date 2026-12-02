@@ -73,3 +73,12 @@ export interface TicketComment {
   comment: string
   created_at: string
 }
+
+export interface Attachment {
+  id: number
+  original_filename: string
+  content_type: string | null
+  file_size_bytes: number
+  uploader_type: string
+  uploaded_at: string
+}

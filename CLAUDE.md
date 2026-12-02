@@ -364,6 +364,7 @@ Store:
 - Ticket reference
 - Uploader information
 - Upload timestamp
+- Employees can delete attachments they uploaded themselves, except on Closed tickets. Deletion removes the file and is recorded in `audit_logs` (`attachment_deleted`). Anyone who knows an Employee ID can delete that employee's own uploads.
 
 Implement file-size limits, allowed file types and secure file handling.
 
@@ -617,7 +618,9 @@ Follow this development sequence.
     - When Phase 4 builds admin status and priority changes, history entries for them must use field_name of status and priority to show up here.
 - [x] Ticket comments.
     - Anyone who knows an Employee ID can also post comments on that employee's tickets; the comment appears as written by that employee.
-- [ ] Attachment upload.
+- [x] Attachment upload.
+    - Limits: 10 MB per file and 5 files per ticket; PNG, JPG, PDF, TXT, LOG, CSV, DOCX and XLSX only. File type is verified from the file contents. Files are stored under random names in `ATTACHMENT_DIR` (default `backend/storage/attachments`, not committed) and served only through the owner-checked download endpoint as forced downloads. No virus scanning.
+    - Anyone who knows an Employee ID can upload to and download from that employee's tickets.
 
 ### Phase 4 — Administrator Portal
 
@@ -641,6 +644,11 @@ Follow this development sequence.
 - [ ] Reports.
 
 ### Phase 6 — Testing and Deployment
+
+#### Checklist:
+
+- Nginx client_max_body_size 11m; for /api/. Without it the backend still receives oversized uploads before rejecting them.
+- Back up ATTACHMENT_DIR, and keep it on a Docker volume.
 
 - [ ] Backend tests.
 - [ ] Frontend tests.

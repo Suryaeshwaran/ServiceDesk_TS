@@ -12,11 +12,15 @@ export async function request<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const { headers, ...rest } = options
+  const isFormData =
+    typeof FormData !== 'undefined' && rest.body instanceof FormData
+
   const response = await fetch(path, {
     credentials: 'include',
     ...rest,
     headers: {
-      'Content-Type': 'application/json',
+      // For uploads the browser sets the multipart boundary itself
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(headers as Record<string, string> | undefined),
     },
   })

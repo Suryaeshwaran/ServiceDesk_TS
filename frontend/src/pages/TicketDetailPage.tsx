@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { getMyTicket } from '../api/employeePortal'
+import TicketAttachments from '../components/TicketAttachments'
+import TicketComments from '../components/TicketComments'
 import { getEmployeeIdentity } from '../employeeIdentity'
 import { formatDateTime } from '../format'
 import type { TicketDetail, TicketHistoryEntry } from '../types/ticket'
 import './TicketDetailPage.css'
-import TicketComments from '../components/TicketComments'
 
 const ACTOR_LABELS: Record<string, string> = {
   Employee: 'You',
@@ -127,12 +128,7 @@ export default function TicketDetailPage() {
           </>
         )}
 
-        <h2>Activity
-        <TicketComments
-          employeeId={identity.employee_id}
-          ticketNumber={ticket.ticket_number}
-        />
-        </h2>
+        <h2>Activity</h2>
         {ticket.history.length === 0 ? (
           <p>No activity recorded.</p>
         ) : (
@@ -149,6 +145,17 @@ export default function TicketDetailPage() {
             ))}
           </ul>
         )}
+
+        <TicketAttachments
+          employeeId={identity.employee_id}
+          ticketNumber={ticket.ticket_number}
+          canDelete={ticket.status !== 'Closed'}
+        />
+
+        <TicketComments
+          employeeId={identity.employee_id}
+          ticketNumber={ticket.ticket_number}
+        />
       </>
     )
   }

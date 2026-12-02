@@ -143,7 +143,6 @@ class CommentCreateRequest(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
     ]
 
-
 class CommentPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -151,3 +150,13 @@ class CommentPublic(BaseModel):
     author_type: str
     comment: str
     created_at: datetime        
+
+class AttachmentPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    original_filename: str
+    content_type: str | None
+    file_size_bytes: int
+    uploader_type: str
+    uploaded_at: datetime

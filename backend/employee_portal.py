@@ -1,10 +1,37 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
-from sqlalchemy import select
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Header,
+    HTTPException,
+    Request,
+    UploadFile,
+    status,
+)
+from fastapi.responses import FileResponse
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
+from attachment_service import (
+    MAX_ATTACHMENTS_PER_TICKET,
+    AttachmentError,
+    remove_file,
+    resolve_path,
+    save_file,
+    validate_upload,
+)
 from database import get_db
-from models import AuditLog, Employee, Ticket, TicketCategory, TicketComment, TicketHistory
+from models import (
+    AuditLog,
+    Employee,
+    Ticket,
+    TicketAttachment,
+    TicketCategory,
+    TicketComment,
+    TicketHistory,
+)
 from schemas import (
+    AttachmentPublic,
     CategoryPublic,
     CommentCreateRequest,
     CommentPublic,
@@ -304,3 +331,192 @@ def add_comment(
     db.commit()
     db.refresh(comment)
     return comment
+
+@router.get(
+    "/tickets/{ticket_number}/attachments", response_model=list[AttachmentPublic]
+)
+def list_attachments(
+    ticket_number: str,
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    _, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+
+    return db.scalars(
+        select(TicketAttachment)
+        .where(TicketAttachment.ticket_id == ticket.id)
+        .order_by(TicketAttachment.uploaded_at.asc(), TicketAttachment.id.asc())
+    ).all()
+
+
+@router.post(
+    "/tickets/{ticket_number}/attachments",
+    response_model=AttachmentPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+def upload_attachment(
+    ticket_number: str,
+    request: Request,
+    file: UploadFile = File(...),
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    employee, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+
+    # Serialise uploads to the same ticket so the per-ticket limit holds
+    db.execute(select(Ticket.id).where(Ticket.id == ticket.id).with_for_update())
+
+    existing = db.scalar(
+        select(func.count())
+        .select_from(TicketAttachment)
+        .where(TicketAttachment.ticket_id == ticket.id)
+    )
+    if existing >= MAX_ATTACHMENTS_PER_TICKET:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A ticket can have at most {MAX_ATTACHMENTS_PER_TICKET} attachments",
+        )
+
+    data = file.file.read(10 * 1024 * 1024 + 1)
+    try:
+        display_name, ext, content_type = validate_upload(file.filename, data)
+    except AttachmentError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+
+    relative_path = save_file(ticket.id, ext, data)
+    try:
+        attachment = TicketAttachment(
+            ticket_id=ticket.id,
+            original_filename=display_name,
+            storage_path=relative_path,
+            content_type=content_type,
+            file_size_bytes=len(data),
+            uploader_type="Employee",
+            employee_id=employee.id,
+            admin_id=None,
+        )
+        db.add(attachment)
+        db.flush()
+
+        db.add(
+            AuditLog(
+                admin_id=None,
+                action="attachment_uploaded",
+                entity_type="ticket_attachment",
+                entity_id=ticket.ticket_number,
+                details={
+                    "attachment_id": attachment.id,
+                    "filename": display_name,
+                    "size_bytes": len(data),
+                    "employee_id": employee.employee_id,
+                },
+                ip_address=request.client.host if request.client else None,
+                user_agent=(request.headers.get("user-agent") or "")[:500] or None,
+            )
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        remove_file(relative_path)
+        raise
+
+    db.refresh(attachment)
+    return attachment
+
+
+@router.get("/tickets/{ticket_number}/attachments/{attachment_id}/download")
+def download_attachment(
+    ticket_number: str,
+    attachment_id: int,
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    _, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+
+    attachment = db.scalar(
+        select(TicketAttachment).where(
+            TicketAttachment.id == attachment_id,
+            TicketAttachment.ticket_id == ticket.id,
+        )
+    )
+    if attachment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found"
+        )
+
+    path = resolve_path(attachment.storage_path)
+    if path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The attachment file is missing on the server",
+        )
+
+    # filename= makes this a forced download (Content-Disposition: attachment)
+    return FileResponse(
+        path,
+        media_type=attachment.content_type or "application/octet-stream",
+        filename=attachment.original_filename,
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+@router.delete(
+    "/tickets/{ticket_number}/attachments/{attachment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_attachment(
+    ticket_number: str,
+    attachment_id: int,
+    request: Request,
+    employee_id: str = Depends(get_employee_id),
+    db: Session = Depends(get_db),
+):
+    employee, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+
+    attachment = db.scalar(
+        select(TicketAttachment).where(
+            TicketAttachment.id == attachment_id,
+            TicketAttachment.ticket_id == ticket.id,
+        )
+    )
+    if attachment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found"
+        )
+
+    if attachment.uploader_type != "Employee" or attachment.employee_id != employee.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only delete attachments you uploaded",
+        )
+
+    if ticket.status == "Closed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Attachments cannot be deleted from a closed ticket",
+        )
+
+    storage_path = attachment.storage_path
+    details = {
+        "attachment_id": attachment.id,
+        "filename": attachment.original_filename,
+        "size_bytes": attachment.file_size_bytes,
+        "employee_id": employee.employee_id,
+    }
+
+    db.delete(attachment)
+    db.add(
+        AuditLog(
+            admin_id=None,
+            action="attachment_deleted",
+            entity_type="ticket_attachment",
+            entity_id=ticket.ticket_number,
+            details=details,
+            ip_address=request.client.host if request.client else None,
+            user_agent=(request.headers.get("user-agent") or "")[:500] or None,
+        )
+    )
+    db.commit()
+
+    # The database is updated first; if removing the file fails, an unused
+    # file is left behind rather than a record pointing at a missing file
+    remove_file(storage_path)

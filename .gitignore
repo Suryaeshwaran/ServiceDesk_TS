@@ -20,3 +20,4 @@ __pycache__/
 
 # MISC
 cookies.txt
+backend/storage/
