@@ -326,11 +326,14 @@ Initial statuses:
 - In Progress
 - Pending
 - Resolved
-- Closed
+- Closed is final: closed tickets cannot change status, priority or assignment (comments are still allowed).
+- Allowed transitions: Open → In Progress, Pending, Resolved; In Progress → Pending, Resolved, Open; Pending → In Progress, Resolved; Resolved → Closed or reopen to In Progress. Resolving requires resolution notes. Reopening clears the resolution notes and resolved date (the history keeps them).
+- All admin write endpoints require the header `X-Requested-With: ServiceDesk` (extra CSRF guard on top of SameSite=Lax cookies).
 
 A resolved ticket may be reopened when necessary.
 
 Ticket status transitions must be validated by the backend.
+
 
 ---
 
@@ -624,18 +627,19 @@ Follow this development sequence.
     - Limits: 10 MB per file and 5 files per ticket; PNG, JPG, PDF, TXT, LOG, CSV, DOCX and XLSX only. File type is verified from the file contents. Files are stored under random names in `ATTACHMENT_DIR` (default `backend/storage/attachments`, not committed) and served only through the owner-checked download endpoint as forced downloads. No virus scanning.
     - Anyone who knows an Employee ID can upload to and download from that employee's tickets.
     - Employees can delete their own attached files as needed, except when the ticket is closed.
+    - Admins can download, upload and delete any attachment, even on closed tickets; admin uploads and deletes are recorded in `audit_logs`. Admin uploads are not capped, and the 5-file limit counts only the employee's own uploads.
 
 ### Phase 4 — Administrator Portal
 
-- [ ] Administrator dashboard.
-- [ ] Ticket listing.
-- [ ] Ticket filtering and searching.
-- [ ] Ticket assignment.
-- [ ] Priority management.
-- [ ] Status management.
-- [ ] Ticket comments.
-- [ ] Attachment management.
-- [ ] Resolution and closure.
+- [x] Administrator dashboard.
+- [x] Ticket listing.
+- [x] Ticket filtering and searching.
+- [x] Ticket assignment.
+- [x] Priority management.
+- [x] Status management.
+- [x] Ticket comments.
+- [x] Attachment management.
+- [x] Resolution and closure.
 
 ### Phase 5 — Management and Reporting
 

@@ -367,18 +367,22 @@ def upload_attachment(
     # Serialise uploads to the same ticket so the per-ticket limit holds
     db.execute(select(Ticket.id).where(Ticket.id == ticket.id).with_for_update())
 
+    # The limit counts only files uploaded by the employee, not IT's files
     existing = db.scalar(
         select(func.count())
         .select_from(TicketAttachment)
-        .where(TicketAttachment.ticket_id == ticket.id)
+        .where(
+            TicketAttachment.ticket_id == ticket.id,
+            TicketAttachment.uploader_type == "Employee",
+        )
     )
     if existing >= MAX_ATTACHMENTS_PER_TICKET:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"A ticket can have at most {MAX_ATTACHMENTS_PER_TICKET} attachments",
+            detail=f"You can upload at most {MAX_ATTACHMENTS_PER_TICKET} files to a ticket",
         )
 
-    data = file.file.read(10 * 1024 * 1024 + 1)
+    data = file.file.read(MAX_FILE_SIZE_BYTES + 1)
     try:
         display_name, ext, content_type = validate_upload(file.filename, data)
     except AttachmentError as exc:

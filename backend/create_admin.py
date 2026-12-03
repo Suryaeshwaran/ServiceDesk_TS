@@ -8,7 +8,7 @@ from models import AdminUser, AuditLog, Role
 from security import hash_password
 
 ROLE_NAME = "Administrator"
-MIN_PASSWORD_LENGTH = 12
+MIN_PASSWORD_LENGTH = 8
 
 
 def main() -> None:

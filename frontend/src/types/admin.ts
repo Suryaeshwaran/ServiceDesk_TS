@@ -5,3 +5,101 @@ export interface AdminPublic {
   role_name: string
   last_login_at: string | null
 }
+
+export interface DashboardSummary {
+  total: number
+  by_status: Record<string, number>
+  active_by_priority: Record<string, number>
+  unassigned: number
+  assigned_to_me: number
+}
+
+export interface AdminTicketSummary {
+  ticket_number: string
+  subject: string
+  category_name: string
+  status: string
+  priority: string
+  requested_priority: string
+  employee_id: string
+  employee_name: string
+  assigned_admin_id: number | null
+  assigned_admin_name: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminTicketPage {
+  items: AdminTicketSummary[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export interface LookupCategory {
+  id: number
+  name: string
+  is_active: boolean
+}
+
+export interface LookupAdmin {
+  id: number
+  admin_id: string
+  full_name: string
+  is_active: boolean
+}
+
+export interface AdminLookups {
+  categories: LookupCategory[]
+  admins: LookupAdmin[]
+}
+
+export interface AdminHistoryEntry {
+  action: string
+  field_name: string | null
+  old_value: string | null
+  new_value: string | null
+  actor_type: string
+  actor_name: string | null
+  created_at: string
+}
+
+export interface AdminTicketDetail {
+  ticket_number: string
+  subject: string
+  description: string
+  category_name: string
+  requested_priority: string
+  priority: string
+  status: string
+  resolution_notes: string | null
+  due_at: string | null
+  created_at: string
+  updated_at: string
+  resolved_at: string | null
+  closed_at: string | null
+  employee_id: string
+  employee_name: string
+  assigned_admin_id: number | null
+  assigned_admin_name: string | null
+  allowed_next_statuses: string[]
+  history: AdminHistoryEntry[]
+}
+
+export interface AdminComment {
+  id: number
+  author_type: string
+  author_name: string | null
+  comment: string
+  created_at: string
+}
+
+export interface AdminAttachment {
+  id: number
+  original_filename: string
+  content_type: string | null
+  file_size_bytes: number
+  uploader_type: string
+  uploader_name: string | null
+  uploaded_at: string
+}

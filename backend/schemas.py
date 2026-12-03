@@ -160,3 +160,118 @@ class AttachmentPublic(BaseModel):
     file_size_bytes: int
     uploader_type: str
     uploaded_at: datetime
+
+Status = Literal["Open", "In Progress", "Pending", "Resolved", "Closed"]
+
+
+class AdminTicketSummary(BaseModel):
+    ticket_number: str
+    subject: str
+    category_name: str
+    status: str
+    priority: str
+    requested_priority: str
+    employee_id: str
+    employee_name: str
+    assigned_admin_id: int | None
+    assigned_admin_name: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminTicketPage(BaseModel):
+    items: list[AdminTicketSummary]
+    total: int
+    page: int
+    page_size: int
+
+class AdminHistoryEntry(BaseModel):
+    action: str
+    field_name: str | None
+    old_value: str | None
+    new_value: str | None
+    actor_type: str
+    actor_name: str | None
+    created_at: datetime
+
+
+class AdminTicketDetail(BaseModel):
+    ticket_number: str
+    subject: str
+    description: str
+    category_name: str
+    requested_priority: str
+    priority: str
+    status: str
+    resolution_notes: str | None
+    due_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    resolved_at: datetime | None
+    closed_at: datetime | None
+    employee_id: str
+    employee_name: str
+    assigned_admin_id: int | None
+    assigned_admin_name: str | None
+    allowed_next_statuses: list[str]
+    history: list[AdminHistoryEntry]
+
+class AssignRequest(BaseModel):
+    # Required, but null means "unassign"
+    assigned_admin_id: Annotated[int, Field(gt=0)] | None
+
+
+class PriorityUpdateRequest(BaseModel):
+    priority: Priority
+
+
+class StatusUpdateRequest(BaseModel):
+    status: Status
+    resolution_notes: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, max_length=5000)
+        ]
+        | None
+    ) = None
+
+class AdminCommentPublic(BaseModel):
+    id: int
+    author_type: str
+    author_name: str | None
+    comment: str
+    created_at: datetime
+
+
+class AdminAttachmentPublic(BaseModel):
+    id: int
+    original_filename: str
+    content_type: str | None
+    file_size_bytes: int
+    uploader_type: str
+    uploader_name: str | None
+    uploaded_at: datetime
+
+class DashboardSummary(BaseModel):
+    total: int
+    by_status: dict[str, int]
+    active_by_priority: dict[str, int]
+    unassigned: int
+    assigned_to_me: int
+
+
+class LookupCategory(BaseModel):
+    id: int
+    name: str
+    is_active: bool
+
+
+class LookupAdmin(BaseModel):
+    id: int
+    admin_id: str
+    full_name: str
+    is_active: bool
+
+
+class AdminLookups(BaseModel):
+    categories: list[LookupCategory]
+    admins: list[LookupAdmin]

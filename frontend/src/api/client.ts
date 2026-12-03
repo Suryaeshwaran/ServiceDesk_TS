@@ -21,6 +21,7 @@ export async function request<T>(
     headers: {
       // For uploads the browser sets the multipart boundary itself
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      'X-Requested-With': 'ServiceDesk',
       ...(headers as Record<string, string> | undefined),
     },
   })

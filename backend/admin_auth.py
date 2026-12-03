@@ -25,6 +25,9 @@ SESSION_LIFETIME = timedelta(hours=8)
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 ACTIVITY_UPDATE_INTERVAL = timedelta(minutes=1)
 ROLE_ADMINISTRATOR = "Administrator"
+CSRF_HEADER_NAME = "x-requested-with"
+CSRF_HEADER_VALUE = "ServiceDesk"
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 LOGIN_WINDOW = timedelta(minutes=int(os.getenv("LOGIN_WINDOW_MINUTES", "15")))
 MAX_FAILED_PER_ADMIN_ID = int(os.getenv("LOGIN_MAX_FAILED_PER_ADMIN_ID", "10"))
 MAX_FAILED_PER_IP = int(os.getenv("LOGIN_MAX_FAILED_PER_IP", "20"))
@@ -205,6 +208,16 @@ def get_current_admin(
     if not admin.is_active:
         raise unauthorized
 
+    # Extra CSRF guard: a cross-site page cannot send this header without a
+    # CORS preflight, and no cross-origin access is allowed.
+    if (
+        request.method not in SAFE_METHODS
+        and request.headers.get(CSRF_HEADER_NAME) != CSRF_HEADER_VALUE
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Invalid request"
+        )
+    
     # Avoid a database write on every single request
     if (
         session.last_activity_at is None

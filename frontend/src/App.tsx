@@ -1,11 +1,14 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import AdminLayout from './components/AdminLayout'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 import AdminLoginPage from './pages/AdminLoginPage'
 import EmployeeHomePage from './pages/EmployeeHomePage'
 import EmployeeIdentifyPage from './pages/EmployeeIdentifyPage'
-import NewTicketPage from './pages/NewTicketPage'
 import MyTicketsPage from './pages/MyTicketsPage'
+import NewTicketPage from './pages/NewTicketPage'
 import TicketDetailPage from './pages/TicketDetailPage'
+import AdminTicketsPage from './pages/AdminTicketsPage'
+import AdminTicketDetailPage from './pages/AdminTicketDetailPage'
 
 function App() {
   return (
@@ -14,10 +17,16 @@ function App() {
         <Route path="/" element={<EmployeeIdentifyPage />} />
         <Route path="/portal" element={<EmployeeHomePage />} />
         <Route path="/portal/new" element={<NewTicketPage />} />
-        <Route path="/admin" element={<AdminLoginPage />} />
-        <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
         <Route path="/portal/tickets" element={<MyTicketsPage />} />
         <Route path="/portal/tickets/:ticketNumber" element={<TicketDetailPage />} />
+      
+        <Route path="/admin" element={<AdminLoginPage />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/tickets" element={<AdminTicketsPage />} />
+          <Route path="/admin/tickets/:ticketNumber" element={<AdminTicketDetailPage />} />
+        </Route>
+
         <Route path="*" element={<p>Page not found</p>} />
       </Routes>
     </BrowserRouter>

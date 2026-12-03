@@ -58,7 +58,9 @@ export default function TicketAttachments({ employeeId, ticketNumber, canDelete 
     }
   }, [employeeId, ticketNumber])
 
-  const limitReached = attachments.length >= MAX_FILES
+    // The limit applies to the employee's own uploads, not files added by IT
+  const ownUploads = attachments.filter((a) => a.uploader_type === 'Employee').length
+  const limitReached = ownUploads >= MAX_FILES
 
   function handleFileChange(selected: File | null) {
     setActionError(null)
@@ -182,7 +184,7 @@ export default function TicketAttachments({ employeeId, ticketNumber, canDelete 
       {list}
 
       {limitReached ? (
-        <p>This ticket has reached the limit of {MAX_FILES} attachments.</p>
+        <p>You have reached the limit of {MAX_FILES} uploaded files for this ticket.</p>
       ) : (
         <form onSubmit={handleUpload} className="ticket-attachments__form">
           <label htmlFor="attachment-file">Add an attachment</label>
