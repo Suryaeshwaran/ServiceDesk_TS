@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from attachment_service import (
     MAX_ATTACHMENTS_PER_TICKET,
+    MAX_FILE_SIZE_BYTES,
     AttachmentError,
     remove_file,
     resolve_path,
