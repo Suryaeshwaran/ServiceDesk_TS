@@ -158,7 +158,7 @@ def _build_detail(db: Session, ticket_number: str) -> AdminTicketDetail:
 
 @router.get("", response_model=AdminTicketPage)
 def list_tickets(
-        status_filter: Status | Literal["Active"] | None = Query(None, alias="status"),
+    status_filter: Status | Literal["Active"] | None = Query(None, alias="status"),
     priority: Priority | None = None,
     category_id: int | None = Query(None, gt=0),
     assignee: str | None = Query(None, max_length=20),
