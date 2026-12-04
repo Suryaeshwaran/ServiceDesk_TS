@@ -482,6 +482,17 @@ npm run build
 ```
 
 ---
+### Administrator accounts (command line)
+
+From the backend directory:
+
+```bash
+uv run python create_admin.py
+uv run python reset_admin_password.py
+```
+
+The reset script also signs that administrator out everywhere. Until Phase 5 adds administrator management in the portal, these are the only ways to create an admin or reset a password.
+
 
 ## 11. Development Guidelines
 
@@ -636,10 +647,13 @@ Follow this development sequence.
 - [x] Ticket filtering and searching.
 - [x] Ticket assignment.
 - [x] Priority management.
-- [x] Status management.
+- [x] Status management.    
 - [x] Ticket comments.
+    - Admin comments appear to employees as "IT support"; there are no internal-only notes.
 - [x] Attachment management.
+    - Admins can download, upload and delete any attachment; admin uploads are not capped, and the 5-file limit counts only the employee's own uploads.
 - [x] Resolution and closure.
+    - Every admin change writes `ticket_history` and `audit_logs` in one transaction. History entries for status and priority are the ones employees can see.
 
 ### Phase 5 — Management and Reporting
 
@@ -654,9 +668,9 @@ Follow this development sequence.
 
 #### Checklist:
 
-- Nginx client_max_body_size 11m; for /api/. Without it the backend still receives oversized uploads before rejecting them.
-- Back up ATTACHMENT_DIR, and keep it on a Docker volume.
-
+- [ ] Nginx client_max_body_size 11m; for /api/. Without it the backend still receives oversized uploads before rejecting them.
+- [ ] Back up ATTACHMENT_DIR, and keep it on a Docker volume.
+- [ ] Set COOKIE_SECURE=true in production, and set APP_TIMEZONE for the company's real timezone.
 - [ ] Backend tests.
 - [ ] Frontend tests.
 - [ ] Security testing.
