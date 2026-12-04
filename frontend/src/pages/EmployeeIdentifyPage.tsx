@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { correctEmployeeName, identifyEmployee } from '../api/employeePortal'
 import { saveEmployeeIdentity } from '../employeeIdentity'
 import type { EmployeeIdentifyResult, EmployeeIdentity } from '../types/employee'
+import BrandTitle from '../components/BrandTitle'
 import './EmployeeIdentifyPage.css'
 
 function normaliseName(value: string): string {
@@ -79,6 +80,7 @@ export default function EmployeeIdentifyPage() {
   if (result && !result.is_existing) {
     return (
       <main className="employee-identify">
+        <BrandTitle />
         <div className="employee-identify__card">
           <h1>Confirm your details</h1>
           <p>
@@ -114,6 +116,7 @@ export default function EmployeeIdentifyPage() {
   if (result) {
     return (
       <main className="employee-identify">
+        <BrandTitle />
         <div className="employee-identify__card">
           <h1>Check your details</h1>
           <p className="employee-identify__notice">
@@ -152,6 +155,7 @@ export default function EmployeeIdentifyPage() {
 
   return (
     <main className="employee-identify">
+      <BrandTitle />
       <form className="employee-identify__card" onSubmit={handleSubmit}>
         <h1>IT Support</h1>
         <p>Enter your details to raise or view IT support tickets.</p>
