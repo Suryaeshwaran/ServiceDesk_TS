@@ -161,3 +161,8 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.admin-ticket__actions {
+  display: flex;
+  gap: 8px;
+}
