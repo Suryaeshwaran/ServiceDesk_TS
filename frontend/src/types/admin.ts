@@ -103,3 +103,28 @@ export interface AdminAttachment {
   uploader_name: string | null
   uploaded_at: string
 }
+
+export interface AuditLogEntry {
+  id: number
+  created_at: string
+  action: string
+  entity_type: string
+  entity_id: string | null
+  admin_id: number | null
+  actor: string | null
+  details: Record<string, unknown> | null
+  ip_address: string | null
+  user_agent: string | null
+}
+
+export interface AuditLogPage {
+  items: AuditLogEntry[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export interface AuditFilterOptions {
+  actions: string[]
+  entity_types: string[]
+}

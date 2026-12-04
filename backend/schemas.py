@@ -275,3 +275,27 @@ class LookupAdmin(BaseModel):
 class AdminLookups(BaseModel):
     categories: list[LookupCategory]
     admins: list[LookupAdmin]
+
+class AuditLogEntry(BaseModel):
+    id: int
+    created_at: datetime
+    action: str
+    entity_type: str
+    entity_id: str | None
+    admin_id: int | None
+    actor: str | None
+    details: dict | None
+    ip_address: str | None
+    user_agent: str | None
+
+
+class AuditLogPage(BaseModel):
+    items: list[AuditLogEntry]
+    total: int
+    page: int
+    page_size: int
+
+
+class AuditFilterOptions(BaseModel):
+    actions: list[str]
+    entity_types: list[str]    

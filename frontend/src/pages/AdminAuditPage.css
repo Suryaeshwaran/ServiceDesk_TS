@@ -1,0 +1,103 @@
+.admin-audit__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin: 12px 0 16px;
+}
+
+.admin-audit__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.admin-audit__field select,
+.admin-audit__field input {
+  padding: 6px 8px;
+  font-size: 1rem;
+}
+
+.admin-audit__search {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.admin-audit__filters button,
+.admin-audit__pager button {
+  padding: 7px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.admin-audit__summary {
+  margin: 0 0 8px;
+  color: var(--text, #666);
+}
+
+.admin-audit__table-wrap {
+  overflow-x: auto;
+  transition: opacity 0.15s;
+}
+
+.admin-audit__table-wrap.is-loading {
+  opacity: 0.5;
+}
+
+.admin-audit__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-audit__table th,
+.admin-audit__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border, #ddd);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-audit__nowrap {
+  white-space: nowrap;
+}
+
+.admin-audit__muted {
+  color: var(--text, #777);
+  font-size: 0.9rem;
+}
+
+.admin-audit__details summary {
+  cursor: pointer;
+  color: var(--accent, #1a56db);
+}
+
+.admin-audit__details pre {
+  max-width: 420px;
+  margin: 6px 0;
+  padding: 8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--code-bg, #f4f3ec);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.admin-audit__details p {
+  max-width: 420px;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-audit__pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.admin-audit__error {
+  color: #b00020;
+}

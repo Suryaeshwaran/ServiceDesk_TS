@@ -4,6 +4,8 @@ import type {
   AdminLookups,
   AdminTicketDetail,
   AdminTicketPage,
+  AuditFilterOptions,
+  AuditLogPage,
   DashboardSummary,
 } from '../types/admin'
 import type { Priority } from '../types/ticket'
@@ -136,4 +138,13 @@ export async function downloadTicketAttachment(
   link.click()
   link.remove()
   URL.revokeObjectURL(url)
+}
+
+// `query` is the URL query string, for example "action=login_failed&page=2"
+export function getAuditLogs(query: string): Promise<AuditLogPage> {
+  return request<AuditLogPage>(`/api/admin/audit${query ? `?${query}` : ''}`)
+}
+
+export function getAuditFilters(): Promise<AuditFilterOptions> {
+  return request<AuditFilterOptions>('/api/admin/audit/filters')
 }

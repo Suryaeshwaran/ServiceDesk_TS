@@ -6,6 +6,7 @@ from employee_portal import router as employee_portal_router
 from admin_tickets import router as admin_tickets_router
 from admin_ticket_content import router as admin_ticket_content_router
 from admin_dashboard import router as admin_dashboard_router
+from admin_audit import router as admin_audit_router
 
 app = FastAPI(title="ServiceDesk API")
 
@@ -14,6 +15,7 @@ app.include_router(employee_portal_router)
 app.include_router(admin_ticket_content_router)
 app.include_router(admin_tickets_router)
 app.include_router(admin_dashboard_router)
+app.include_router(admin_audit_router)
 
 @app.get("/")
 def root():

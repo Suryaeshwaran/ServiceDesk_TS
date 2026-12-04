@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -291,11 +292,11 @@ class AuditLog(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     admin_id: Mapped[int | None] = mapped_column(
-        ForeignKey("admin_users.id"), nullable=True
+        ForeignKey("admin_users.id"), nullable=True, index=True
     )
 
     action: Mapped[str] = mapped_column(
-        String(100), nullable=False
+        String(100), nullable=False, index=True
     )
     entity_type: Mapped[str] = mapped_column(
         String(100), nullable=False
@@ -309,6 +310,10 @@ class AuditLog(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+    __table_args__ = (
+        Index("ix_audit_logs_entity", "entity_type", "entity_id"),
     )
 
     admin = relationship("AdminUser")

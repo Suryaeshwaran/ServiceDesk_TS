@@ -9,6 +9,7 @@ import NewTicketPage from './pages/NewTicketPage'
 import TicketDetailPage from './pages/TicketDetailPage'
 import AdminTicketsPage from './pages/AdminTicketsPage'
 import AdminTicketDetailPage from './pages/AdminTicketDetailPage'
+import AdminAuditPage from './pages/AdminAuditPage'
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
           <Route path="/admin/tickets" element={<AdminTicketsPage />} />
           <Route path="/admin/tickets/:ticketNumber" element={<AdminTicketDetailPage />} />
+          <Route path="/admin/audit" element={<AdminAuditPage />} />
         </Route>
 
         <Route path="*" element={<p>Page not found</p>} />

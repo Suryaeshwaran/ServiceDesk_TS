@@ -64,6 +64,7 @@ export default function AdminLayout() {
         <nav className="admin-layout__nav">
           <NavLink to="/admin/dashboard">Dashboard</NavLink>
           <NavLink to="/admin/tickets">Tickets</NavLink>
+          <NavLink to="/admin/audit">Audit Logs</NavLink>
         </nav>
         <div className="admin-layout__user">
           <span>
