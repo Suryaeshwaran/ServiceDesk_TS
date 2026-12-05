@@ -668,7 +668,8 @@ Follow this development sequence.
   - Each administrator changes their own password at `/admin/account/password` (needs the current password; signs out their other sessions; 10 wrong attempts in 15 minutes locks further attempts). Every change is recorded in `audit_logs`; passwords are never stored in plaintext or logged.
   - `create_admin.py` and `reset_admin_password.py` stay as the recovery route if nobody can sign in.
 
-- [ ] Dashboard statistics.
+- [x] Dashboard statistics.
+  - Below the count cards on the admin dashboard: a period selector (7, 30 or 90 days, kept in the address bar), tickets created and resolved per day, tickets by category (created in the period and active now), active tickets per administrator, average time to resolve, and the five oldest active tickets. Days follow `APP_TIMEZONE`. "Resolved" counts tickets that are currently Resolved or Closed, on the day they were resolved. Charts are plain SVG and CSS, with no chart library.
 - [ ] Reports.
 
 ### Phase 6 — Testing and Deployment
