@@ -147,3 +147,46 @@ export interface AdminAccountItem {
   created_at: string
   active_ticket_count: number
 }
+
+export interface DailyCount {
+  day: string
+  created: number
+  resolved: number
+}
+
+export interface CategoryStat {
+  category_id: number
+  name: string
+  is_active: boolean
+  created: number
+  active: number
+}
+
+export interface WorkloadStat {
+  admin_id: number | null
+  name: string
+  is_active: boolean
+  active_tickets: number
+}
+
+export interface OldestTicket {
+  ticket_number: string
+  subject: string
+  status: string
+  priority: string
+  assigned_admin_name: string | null
+  created_at: string
+}
+
+export interface DashboardStatistics {
+  days: number
+  start_date: string
+  end_date: string
+  created_total: number
+  resolved_total: number
+  avg_resolution_seconds: number | null
+  daily: DailyCount[]
+  by_category: CategoryStat[]
+  workload: WorkloadStat[]
+  oldest_active: OldestTicket[]
+}

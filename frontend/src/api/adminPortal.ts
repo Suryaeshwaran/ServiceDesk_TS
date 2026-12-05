@@ -8,6 +8,7 @@ import type {
   AuditFilterOptions,
   AuditLogPage,
   CategoryAdminItem,
+  DashboardStatistics,
   DashboardSummary,
 } from '../types/admin'
 import type { Priority } from '../types/ticket'
@@ -240,4 +241,8 @@ export function changeOwnPassword(
       new_password: newPassword,
     }),
   })
+}
+
+export function getStatistics(days: number): Promise<DashboardStatistics> {
+  return request<DashboardStatistics>(`/api/admin/dashboard/statistics?days=${days}`)
 }

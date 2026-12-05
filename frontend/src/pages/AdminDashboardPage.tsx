@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import { PRIORITIES, STATUSES } from '../ticketOptions'
 import type { DashboardSummary } from '../types/admin'
 import './AdminDashboardPage.css'
+import DashboardStatistics from '../components/DashboardStatistics'
 
 function ticketsUrl(params: Record<string, string>): string {
   const query = new URLSearchParams(params).toString()
@@ -106,6 +107,7 @@ export default function AdminDashboardPage() {
           />
         ))}
       </section>
+      <DashboardStatistics />
     </div>
   )
 }
