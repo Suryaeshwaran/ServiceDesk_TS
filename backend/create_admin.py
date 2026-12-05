@@ -5,10 +5,9 @@ from sqlalchemy import select
 
 from database import SessionLocal
 from models import AdminUser, AuditLog, Role
-from security import hash_password
+from security import hash_password, password_problem
 
 ROLE_NAME = "Administrator"
-MIN_PASSWORD_LENGTH = 8
 
 
 def main() -> None:
@@ -23,8 +22,10 @@ def main() -> None:
 
     if password != confirm:
         sys.exit("Passwords do not match.")
-    if len(password) < MIN_PASSWORD_LENGTH:
-        sys.exit(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+        
+        problem = password_problem(password)
+    if problem:
+        sys.exit(f"{problem}.")
 
     with SessionLocal() as db:
         role = db.scalar(select(Role).where(Role.role_name == ROLE_NAME))

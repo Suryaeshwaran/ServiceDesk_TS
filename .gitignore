@@ -19,5 +19,5 @@ __pycache__/
 .DS_Store
 
 # MISC
-cookies.txt
+cookies*.txt
 backend/storage/

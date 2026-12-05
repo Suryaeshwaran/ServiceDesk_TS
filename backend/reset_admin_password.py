@@ -8,7 +8,7 @@ from database import SessionLocal
 from models import AdminSession, AdminUser, AuditLog
 from security import hash_password
 
-MIN_PASSWORD_LENGTH = 8
+
 MAX_PASSWORD_LENGTH = 128  # the login form rejects anything longer
 
 
@@ -22,8 +22,10 @@ def main() -> None:
 
     if password != confirm:
         sys.exit("Passwords do not match.")
-    if len(password) < MIN_PASSWORD_LENGTH:
-        sys.exit(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+        
+        problem = password_problem(password)
+    if problem:
+        sys.exit(f"{problem}.")
     if len(password) > MAX_PASSWORD_LENGTH:
         sys.exit(f"Password must be at most {MAX_PASSWORD_LENGTH} characters.")
 

@@ -328,3 +328,33 @@ class CategoryAdminItem(BaseModel):
     description: str | None
     is_active: bool
     ticket_count: int
+
+class AdminAccountItem(BaseModel):
+    id: int
+    admin_id: str
+    full_name: str
+    role_name: str
+    is_active: bool
+    last_login_at: datetime | None
+    created_at: datetime
+    active_ticket_count: int
+
+
+# The max lengths only stop huge inputs; readable rules are checked in the routes
+class AdminCreateRequest(BaseModel):
+    admin_id: str = Field(max_length=100)
+    full_name: str = Field(max_length=300)
+    password: str = Field(max_length=500)
+
+
+class AdminUpdateRequest(BaseModel):
+    full_name: str = Field(max_length=300)
+
+
+class AdminResetPasswordRequest(BaseModel):
+    new_password: str = Field(max_length=500)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(max_length=500)
+    new_password: str = Field(max_length=500)
