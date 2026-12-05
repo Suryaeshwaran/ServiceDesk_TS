@@ -664,6 +664,10 @@ Follow this development sequence.
 - [x] Category management.
   - Page at `/admin/categories`: add, rename, edit description, deactivate and reactivate. Names are unique ignoring case; categories cannot be deleted and at least one must stay active. Deactivated categories are hidden from the new-ticket form but remain on existing tickets and in admin filters. Every change is recorded in `audit_logs`.
 - [x] Administrator management.
+  - Page at `/admin/admins`: add administrators (ID: 3 to 50 letters, digits, dots, hyphens, underscores, unique ignoring case; password 8 to 128 characters), rename, deactivate and reactivate, and reset another administrator's password. Accounts cannot be deleted. You cannot deactivate yourself, and at least one administrator always stays active. Deactivating or resetting a password signs that administrator out everywhere. Deactivating does not unassign their tickets.
+  - Each administrator changes their own password at `/admin/account/password` (needs the current password; signs out their other sessions; 10 wrong attempts in 15 minutes locks further attempts). Every change is recorded in `audit_logs`; passwords are never stored in plaintext or logged.
+  - `create_admin.py` and `reset_admin_password.py` stay as the recovery route if nobody can sign in.
+
 - [ ] Dashboard statistics.
 - [ ] Reports.
 
