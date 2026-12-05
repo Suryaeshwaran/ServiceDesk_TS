@@ -1,4 +1,5 @@
 import type {
+  AdminAccountItem,
   AdminAttachment,
   AdminComment,
   AdminLookups,
@@ -186,5 +187,57 @@ export function deactivateCategory(id: number): Promise<CategoryAdminItem> {
 export function reactivateCategory(id: number): Promise<CategoryAdminItem> {
   return request<CategoryAdminItem>(`${CATEGORIES}/${id}/reactivate`, {
     method: 'POST',
+  })
+}
+
+const ADMINS = '/api/admin/admins'
+
+export function getAdmins(): Promise<AdminAccountItem[]> {
+  return request<AdminAccountItem[]>(ADMINS)
+}
+
+export function createAdminAccount(
+  adminId: string,
+  fullName: string,
+  password: string,
+): Promise<AdminAccountItem> {
+  return request<AdminAccountItem>(ADMINS, {
+    method: 'POST',
+    body: JSON.stringify({ admin_id: adminId, full_name: fullName, password }),
+  })
+}
+
+export function renameAdmin(id: number, fullName: string): Promise<AdminAccountItem> {
+  return request<AdminAccountItem>(`${ADMINS}/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ full_name: fullName }),
+  })
+}
+
+export function deactivateAdmin(id: number): Promise<AdminAccountItem> {
+  return request<AdminAccountItem>(`${ADMINS}/${id}/deactivate`, { method: 'POST' })
+}
+
+export function reactivateAdmin(id: number): Promise<AdminAccountItem> {
+  return request<AdminAccountItem>(`${ADMINS}/${id}/reactivate`, { method: 'POST' })
+}
+
+export function resetAdminPassword(id: number, newPassword: string): Promise<void> {
+  return request<void>(`${ADMINS}/${id}/reset-password`, {
+    method: 'POST',
+    body: JSON.stringify({ new_password: newPassword }),
+  })
+}
+
+export function changeOwnPassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  return request<void>(`${ADMINS}/me/password`, {
+    method: 'POST',
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
   })
 }

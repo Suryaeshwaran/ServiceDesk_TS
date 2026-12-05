@@ -1,0 +1,117 @@
+.admin-accounts__add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+  gap: 12px 16px;
+  max-width: 960px;
+  margin: 16px 0;
+}
+
+.admin-accounts__add-hint {
+  grid-column: 1 / -1;
+}
+
+.admin-accounts__form-narrow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  margin: 16px 0;
+}
+
+.admin-accounts__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.admin-accounts__field input {
+  padding: 6px 8px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.admin-accounts__add button,
+.admin-accounts__actions button,
+.admin-accounts__reset button,
+.admin-accounts__form-narrow button {
+  padding: 7px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.admin-accounts__form-narrow button {
+  align-self: flex-start;
+}
+
+.admin-accounts__hint {
+  margin: 0;
+  color: var(--text, #777);
+  font-size: 0.9rem;
+}
+
+.admin-accounts__notice {
+  margin: 0 0 12px;
+  color: #1a7f37;
+}
+
+.admin-accounts__error {
+  margin: 0 0 12px;
+  color: #b00020;
+}
+
+.admin-accounts__table-wrap {
+  overflow-x: auto;
+}
+
+.admin-accounts__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-accounts__table th,
+.admin-accounts__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border, #ddd);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-accounts__table td input {
+  width: 100%;
+  min-width: 160px;
+  padding: 6px 8px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.admin-accounts__row--inactive td {
+  color: var(--text, #777);
+}
+
+.admin-accounts__you {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 10px;
+  font-size: 0.75rem;
+}
+
+.admin-accounts__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-accounts__reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 4px 0;
+}
+
+.admin-accounts__reset .admin-accounts__hint {
+  flex-basis: 100%;
+}

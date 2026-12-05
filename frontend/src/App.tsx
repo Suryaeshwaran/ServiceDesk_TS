@@ -11,6 +11,8 @@ import AdminTicketsPage from './pages/AdminTicketsPage'
 import AdminTicketDetailPage from './pages/AdminTicketDetailPage'
 import AdminAuditPage from './pages/AdminAuditPage'
 import AdminCategoriesPage from './pages/AdminCategoriesPage'
+import AdminAccountsPage from './pages/AdminAccountsPage'
+import AdminChangePasswordPage from './pages/AdminChangePasswordPage'
 
 function App() {
   return (
@@ -29,6 +31,8 @@ function App() {
           <Route path="/admin/tickets/:ticketNumber" element={<AdminTicketDetailPage />} />
           <Route path="/admin/categories" element={<AdminCategoriesPage />} />
           <Route path="/admin/audit" element={<AdminAuditPage />} />
+          <Route path="/admin/admins" element={<AdminAccountsPage />} />
+          <Route path="/admin/account/password" element={<AdminChangePasswordPage />} />
         </Route>
 
         <Route path="*" element={<p>Page not found</p>} />

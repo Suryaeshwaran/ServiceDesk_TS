@@ -136,3 +136,14 @@ export interface CategoryAdminItem {
   is_active: boolean
   ticket_count: number
 }
+
+export interface AdminAccountItem {
+  id: number
+  admin_id: string
+  full_name: string
+  role_name: string
+  is_active: boolean
+  last_login_at: string | null
+  created_at: string
+  active_ticket_count: number
+}

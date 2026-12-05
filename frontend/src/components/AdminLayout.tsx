@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import type { AdminOutletContext } from '../adminContext'
 import { ApiError, getCurrentAdmin, logout } from '../api/adminAuth'
 import type { AdminPublic } from '../types/admin'
@@ -65,12 +65,14 @@ export default function AdminLayout() {
           <NavLink to="/admin/dashboard">Dashboard</NavLink>
           <NavLink to="/admin/tickets">Tickets</NavLink>
           <NavLink to="/admin/categories">Categories</NavLink>
+          <NavLink to="/admin/admins">Admins</NavLink>
           <NavLink to="/admin/audit">Audit Logs</NavLink>
         </nav>
         <div className="admin-layout__user">
           <span>
             {admin.full_name} ({admin.admin_id})
           </span>
+           <Link to="/admin/account/password">Change password</Link>
           <button type="button" onClick={handleLogout}>
             Log out
           </button>

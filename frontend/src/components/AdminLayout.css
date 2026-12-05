@@ -71,3 +71,7 @@
 .admin-layout__error {
   color: #b00020;
 }
+
+.admin-layout__user a {
+  color: var(--text, #555);
+}
