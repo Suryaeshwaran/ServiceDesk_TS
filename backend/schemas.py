@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
@@ -358,3 +358,45 @@ class AdminResetPasswordRequest(BaseModel):
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(max_length=500)
     new_password: str = Field(max_length=500)
+
+class DailyCount(BaseModel):
+    day: date
+    created: int
+    resolved: int
+
+
+class CategoryStat(BaseModel):
+    category_id: int
+    name: str
+    is_active: bool
+    created: int
+    active: int
+
+
+class WorkloadStat(BaseModel):
+    admin_id: int | None
+    name: str
+    is_active: bool
+    active_tickets: int
+
+
+class OldestTicket(BaseModel):
+    ticket_number: str
+    subject: str
+    status: str
+    priority: str
+    assigned_admin_name: str | None
+    created_at: datetime
+
+
+class DashboardStatistics(BaseModel):
+    days: int
+    start_date: date
+    end_date: date
+    created_total: int
+    resolved_total: int
+    avg_resolution_seconds: float | None
+    daily: list[DailyCount]
+    by_category: list[CategoryStat]
+    workload: list[WorkloadStat]
+    oldest_active: list[OldestTicket]
