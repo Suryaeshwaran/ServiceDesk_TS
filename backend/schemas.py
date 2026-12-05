@@ -298,4 +298,33 @@ class AuditLogPage(BaseModel):
 
 class AuditFilterOptions(BaseModel):
     actions: list[str]
-    entity_types: list[str]    
+    entity_types: list[str]
+
+CategoryNameStr = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+    AfterValidator(_collapse_spaces),
+]
+
+CategoryDescriptionStr = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=255)
+]
+
+
+class CategoryCreateRequest(BaseModel):
+    name: CategoryNameStr
+    description: CategoryDescriptionStr | None = None
+
+
+class CategoryUpdateRequest(BaseModel):
+    # A field that is left out is unchanged. For description, "" or null clears it.
+    name: CategoryNameStr | None = None
+    description: CategoryDescriptionStr | None = None
+
+
+class CategoryAdminItem(BaseModel):
+    id: int
+    name: str
+    description: str | None
+    is_active: bool
+    ticket_count: int

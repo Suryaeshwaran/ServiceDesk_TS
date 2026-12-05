@@ -6,6 +6,7 @@ import type {
   AdminTicketPage,
   AuditFilterOptions,
   AuditLogPage,
+  CategoryAdminItem,
   DashboardSummary,
 } from '../types/admin'
 import type { Priority } from '../types/ticket'
@@ -147,4 +148,43 @@ export function getAuditLogs(query: string): Promise<AuditLogPage> {
 
 export function getAuditFilters(): Promise<AuditFilterOptions> {
   return request<AuditFilterOptions>('/api/admin/audit/filters')
+}
+
+const CATEGORIES = '/api/admin/categories'
+
+export function getCategories(): Promise<CategoryAdminItem[]> {
+  return request<CategoryAdminItem[]>(CATEGORIES)
+}
+
+export function createCategory(
+  name: string,
+  description: string,
+): Promise<CategoryAdminItem> {
+  return request<CategoryAdminItem>(CATEGORIES, {
+    method: 'POST',
+    body: JSON.stringify({ name, description: description || null }),
+  })
+}
+
+// Only the fields that changed are sent; description null clears it
+export function updateCategory(
+  id: number,
+  changes: { name?: string; description?: string | null },
+): Promise<CategoryAdminItem> {
+  return request<CategoryAdminItem>(`${CATEGORIES}/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+  })
+}
+
+export function deactivateCategory(id: number): Promise<CategoryAdminItem> {
+  return request<CategoryAdminItem>(`${CATEGORIES}/${id}/deactivate`, {
+    method: 'POST',
+  })
+}
+
+export function reactivateCategory(id: number): Promise<CategoryAdminItem> {
+  return request<CategoryAdminItem>(`${CATEGORIES}/${id}/reactivate`, {
+    method: 'POST',
+  })
 }

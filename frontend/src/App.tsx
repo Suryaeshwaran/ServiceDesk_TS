@@ -10,6 +10,7 @@ import TicketDetailPage from './pages/TicketDetailPage'
 import AdminTicketsPage from './pages/AdminTicketsPage'
 import AdminTicketDetailPage from './pages/AdminTicketDetailPage'
 import AdminAuditPage from './pages/AdminAuditPage'
+import AdminCategoriesPage from './pages/AdminCategoriesPage'
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
           <Route path="/admin/tickets" element={<AdminTicketsPage />} />
           <Route path="/admin/tickets/:ticketNumber" element={<AdminTicketDetailPage />} />
+          <Route path="/admin/categories" element={<AdminCategoriesPage />} />
           <Route path="/admin/audit" element={<AdminAuditPage />} />
         </Route>
 

@@ -1,0 +1,74 @@
+.admin-categories__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin: 16px 0;
+}
+
+.admin-categories__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.admin-categories__field input,
+.admin-categories__table input {
+  padding: 6px 8px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.admin-categories__field--wide input {
+  min-width: 280px;
+}
+
+.admin-categories__add button,
+.admin-categories__actions button {
+  padding: 7px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.admin-categories__table-wrap {
+  overflow-x: auto;
+}
+
+.admin-categories__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-categories__table th,
+.admin-categories__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border, #ddd);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-categories__table td input {
+  width: 100%;
+  min-width: 160px;
+}
+
+.admin-categories__row--inactive td {
+  color: var(--text, #777);
+}
+
+.admin-categories__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-categories__muted {
+  margin: 0;
+  color: var(--text, #777);
+  font-size: 0.9rem;
+}
+
+.admin-categories__error {
+  margin: 0 0 12px;
+  color: #b00020;
+}

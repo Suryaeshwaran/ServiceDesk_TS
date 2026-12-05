@@ -128,3 +128,11 @@ export interface AuditFilterOptions {
   actions: string[]
   entity_types: string[]
 }
+
+export interface CategoryAdminItem {
+  id: number
+  name: string
+  description: string | null
+  is_active: boolean
+  ticket_count: number
+}

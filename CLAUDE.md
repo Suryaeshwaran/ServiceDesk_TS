@@ -661,7 +661,8 @@ Follow this development sequence.
   - Shown per ticket on the admin ticket page (Activity, with admin names). Employees see only status and priority changes.
 - [x] Audit log viewer.
   - Read-only page at `/admin/audit`: filters for action, entity type, administrator and dates (company timezone, `APP_TIMEZONE`), plus a search on entity ID or IP address; 50 per page. There are no endpoints to change or delete audit records.
-- [ ] Category management.
+- [x] Category management.
+  - Page at `/admin/categories`: add, rename, edit description, deactivate and reactivate. Names are unique ignoring case; categories cannot be deleted and at least one must stay active. Deactivated categories are hidden from the new-ticket form but remain on existing tickets and in admin filters. Every change is recorded in `audit_logs`.
 - [ ] Administrator management.
 - [ ] Dashboard statistics.
 - [ ] Reports.
