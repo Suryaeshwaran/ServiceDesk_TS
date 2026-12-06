@@ -207,6 +207,7 @@ def _build_summary(db: Session, r: ReportRange) -> SummaryReport:
     ).one()
 
     return SummaryReport(
+        today=datetime.now(ZoneInfo(APP_TIMEZONE)).date(),
         date_from=r.date_from,
         date_to=r.date_to,
         days=r.days,

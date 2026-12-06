@@ -411,6 +411,7 @@ class SummaryRow(BaseModel):
 
 
 class SummaryReport(BaseModel):
+    today: date
     date_from: date
     date_to: date
     days: int
