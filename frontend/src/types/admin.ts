@@ -190,3 +190,49 @@ export interface DashboardStatistics {
   workload: WorkloadStat[]
   oldest_active: OldestTicket[]
 }
+
+export interface SummaryRow {
+  group: string
+  name: string
+  created: number
+  resolved: number
+  active_now: number
+  avg_resolution_seconds: number | null
+}
+
+export interface SummaryReport {
+  today: string
+  date_from: string
+  date_to: string
+  days: number
+  created_total: number
+  resolved_total: number
+  avg_resolution_seconds: number | null
+  by_category: SummaryRow[]
+  by_priority: SummaryRow[]
+  by_status: SummaryRow[]
+}
+
+export interface WorkloadRow {
+  admin_pk: number | null
+  admin_id: string | null
+  name: string
+  is_active: boolean
+  active_now: number
+  resolved: number
+  avg_resolution_seconds: number | null
+}
+
+export interface WorkloadReport {
+  date_from: string
+  date_to: string
+  days: number
+  rows: WorkloadRow[]
+}
+
+export interface TicketExportCount {
+  count: number
+  limit: number
+  date_from: string
+  date_to: string
+}

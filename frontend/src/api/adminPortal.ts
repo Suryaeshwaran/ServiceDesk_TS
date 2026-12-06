@@ -10,6 +10,9 @@ import type {
   CategoryAdminItem,
   DashboardStatistics,
   DashboardSummary,
+  SummaryReport,
+  TicketExportCount,
+  WorkloadReport,
 } from '../types/admin'
 import type { Priority } from '../types/ticket'
 import { ApiError, request } from './client'
@@ -245,4 +248,54 @@ export function changeOwnPassword(
 
 export function getStatistics(days: number): Promise<DashboardStatistics> {
   return request<DashboardStatistics>(`/api/admin/dashboard/statistics?days=${days}`)
+}
+
+const REPORTS = '/api/admin/reports'
+
+// `query` is a URL query string such as "date_from=2026-12-01&date_to=2026-12-05"
+function withQuery(path: string, query: string): string {
+  return query ? `${path}?${query}` : path
+}
+
+export function getSummaryReport(query: string): Promise<SummaryReport> {
+  return request<SummaryReport>(withQuery(`${REPORTS}/summary`, query))
+}
+
+export function getWorkloadReport(query: string): Promise<WorkloadReport> {
+  return request<WorkloadReport>(withQuery(`${REPORTS}/workload`, query))
+}
+
+export function getTicketExportCount(query: string): Promise<TicketExportCount> {
+  return request<TicketExportCount>(withQuery(`${REPORTS}/tickets/count`, query))
+}
+
+// Fetched (not a plain link) so that errors such as "too many tickets" or an
+// expired session can be shown in the page instead of replacing it.
+export async function downloadReport(file: string, query: string): Promise<void> {
+  const response = await fetch(withQuery(`${REPORTS}/${file}`, query), {
+    credentials: 'include',
+  })
+
+  if (!response.ok) {
+    let detail = 'Unable to download the report.'
+    try {
+      const body = await response.json()
+      if (typeof body.detail === 'string') detail = body.detail
+    } catch {
+      // no JSON body; keep the generic message
+    }
+    throw new ApiError(response.status, detail)
+  }
+
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const match = /filename="([^"]+)"/.exec(disposition)
+
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = match ? match[1] : file
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
