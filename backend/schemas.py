@@ -400,3 +400,38 @@ class DashboardStatistics(BaseModel):
     by_category: list[CategoryStat]
     workload: list[WorkloadStat]
     oldest_active: list[OldestTicket]
+
+class SummaryRow(BaseModel):
+    group: str
+    name: str
+    created: int
+    resolved: int
+    active_now: int
+    avg_resolution_seconds: float | None
+
+
+class SummaryReport(BaseModel):
+    date_from: date
+    date_to: date
+    days: int
+    created_total: int
+    resolved_total: int
+    avg_resolution_seconds: float | None
+    by_category: list[SummaryRow]
+    by_priority: list[SummaryRow]
+    by_status: list[SummaryRow]
+
+class WorkloadRow(BaseModel):
+    admin_pk: int | None
+    admin_id: str | None
+    name: str
+    is_active: bool
+    active_now: int
+    resolved: int
+    avg_resolution_seconds: float | None
+
+class WorkloadReport(BaseModel):
+    date_from: date
+    date_to: date
+    days: int
+    rows: list[WorkloadRow]    
