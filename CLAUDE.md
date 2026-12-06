@@ -64,35 +64,109 @@ The application allows employees to raise IT support tickets and IT administrato
 
 ## 3. Project Structure
 
-Current project structure:
+Current project structure. Generated and runtime folders are not listed: `node_modules/`, `.venv/`, `dist/`, `__pycache__/` and `backend/storage/` (uploaded files, never committed).
 
 ```text
 serviceDesk_TS/
 │
 ├── backend/
 │   ├── migration/
-│   │   └── versions/
-│   ├── main.py
-│   ├── database.py
-│   ├── models.py
+│   │   ├── versions/                Alembic migrations (8); never edit applied ones
+│   │   ├── env.py
+│   │   ├── README
+│   │   └── script.py.mako
+│   ├── src/backend/__init__.py      unused `uv init` scaffolding (not part of the app)
+│   │
+│   ├── main.py                      FastAPI app, router registration, health endpoints
+│   ├── database.py                  engine, session factory, get_db dependency
+│   ├── models.py                    SQLAlchemy models (11 tables)
+│   ├── schemas.py                   Pydantic request and response schemas
+│   ├── security.py                  Argon2id hashing, session tokens, password rules
+│   ├── ticket_rules.py              statuses, priorities, allowed status transitions
+│   ├── ticket_service.py            ticket numbers, ticket and employee creation
+│   ├── attachment_service.py        upload validation and file storage
+│   │
+│   ├── admin_auth.py                /api/admin/auth: login, logout, me, roles, CSRF guard, rate limit
+│   ├── admin_tickets.py             /api/admin/tickets: list, detail, assignment, priority, status
+│   ├── admin_ticket_content.py      /api/admin/tickets/{number}/comments and /attachments
+│   ├── admin_dashboard.py           /api/admin/dashboard, /dashboard/statistics, /lookups
+│   ├── admin_audit.py               /api/admin/audit (read-only)
+│   ├── admin_categories.py          /api/admin/categories
+│   ├── admin_admins.py              /api/admin/admins, including /me/password
+│   ├── admin_reports.py             /api/admin/reports: summary, workload, ticket export (CSV)
+│   ├── employee_portal.py           /api/employee: identify, tickets, comments, attachments
+│   │
+│   ├── create_admin.py              command line: create an administrator
+│   ├── reset_admin_password.py      command line: reset a password (signs that admin out)
 │   ├── alembic.ini
 │   ├── pyproject.toml
 │   ├── uv.lock
-│   ├── .env
+│   ├── .python-version
+│   ├── .env                         backend settings (not committed)
+│   ├── .gitignore
 │   └── README.md
 │
-├── database/
+├── database/                        reserved; currently empty
 │
 ├── frontend/
+│   ├── public/                      favicon.svg, icons.svg
 │   ├── src/
-│   ├── public/
+│   │   ├── api/                     client.ts (fetch helper), adminAuth.ts, adminPortal.ts, employeePortal.ts
+│   │   ├── components/              reusable parts (see below)
+│   │   ├── pages/                   one file per page, with its CSS (see below)
+│   │   ├── types/                   admin.ts, employee.ts, ticket.ts
+│   │   ├── assets/                  unused Vite template images
+│   │   ├── App.tsx                  routes
+│   │   ├── App.css                  unused Vite template styles
+│   │   ├── adminContext.ts          admin session context and useAdmin hook
+│   │   ├── dayUtils.ts              date helpers
+│   │   ├── employeeIdentity.ts      employee identity kept in sessionStorage
+│   │   ├── format.ts                date, file size and duration formatting
+│   │   ├── reportDates.ts           report date range presets
+│   │   ├── ticketOptions.ts         status and priority lists
+│   │   ├── index.css                global styles
+│   │   └── main.tsx
+│   ├── index.html
+│   ├── vite.config.ts               dev server proxy: /api → http://127.0.0.1:8000
 │   ├── package.json
-│   └── vite.config.ts
+│   ├── package-lock.json
+│   ├── eslint.config.js
+│   ├── tsconfig.json, tsconfig.app.json, tsconfig.node.json
+│   ├── .gitignore
+│   └── README.md
 │
-├── docker-compose.yml
+├── docker-compose.yml               PostgreSQL service
+├── .env                             Docker Compose variables (not committed)
 ├── .gitignore
 └── CLAUDE.md
 ```
+
+Frontend components (`frontend/src/components/`):
+
+- `AdminLayout` — admin shell: session check, header navigation, log out.
+- `AdminTicketControls`, `AdminTicketComments`, `AdminTicketAttachments` — parts of the admin ticket page.
+- `TicketComments`, `TicketAttachments` — parts of the employee ticket page.
+- `DashboardStatistics`, `DailyChart`, `BarList` — dashboard statistics (plain SVG and CSS, no chart library).
+- `BrandTitle` — application brand title.
+
+Application routes:
+
+| Route | Page |
+| --- | --- |
+| `/` | Employee identification |
+| `/portal` | Employee home |
+| `/portal/new` | Raise a ticket |
+| `/portal/tickets` | My tickets |
+| `/portal/tickets/:ticketNumber` | Ticket details, comments, attachments |
+| `/admin` | Administrator login |
+| `/admin/dashboard` | Dashboard: counts and statistics |
+| `/admin/tickets` | Ticket list, filters and search |
+| `/admin/tickets/:ticketNumber` | Ticket page: controls, comments, attachments, activity |
+| `/admin/reports` | Reports and CSV downloads |
+| `/admin/categories` | Category management |
+| `/admin/admins` | Administrator management |
+| `/admin/audit` | Audit log viewer |
+| `/admin/account/password` | Change my password |
 
 Do not reorganize the existing project structure without approval.
 
@@ -169,6 +243,7 @@ Administrators can:
 Administrator authentication must follow these requirements:
 
 - Secure password hashing using Argon2id.
+- Administrator passwords: 8 to 128 characters.
 - Never store plaintext passwords.
 - Secure HTTP-only session cookies.
 - Session expiration and logout.
@@ -320,14 +395,18 @@ The `priority` field stores the current priority.
 
 ### Ticket Status
 
-Initial statuses:
+Statuses:
 
 - Open
 - In Progress
 - Pending
 - Resolved
-- Closed is final: closed tickets cannot change status, priority or assignment (comments are still allowed).
-- Allowed transitions: Open → In Progress, Pending, Resolved; In Progress → Pending, Resolved, Open; Pending → In Progress, Resolved; Resolved → Closed or reopen to In Progress. Resolving requires resolution notes. Reopening clears the resolution notes and resolved date (the history keeps them).
+- Closed
+
+Rules (validated by the backend):
+
+- Allowed transitions: Open → In Progress, Pending, Resolved; In Progress → Pending, Resolved, Open; Pending → In Progress, Resolved; Resolved → Closed, or reopen to In Progress. Resolving requires resolution notes. Reopening clears the resolution notes and resolved date (the history keeps them).
+- Closed is final: a closed ticket cannot change status, priority or assignment. Comments and attachments are still allowed.
 - All admin write endpoints require the header `X-Requested-With: ServiceDesk` (extra CSRF guard on top of SameSite=Lax cookies).
 
 A resolved ticket may be reopened when necessary.
@@ -395,15 +474,15 @@ Maintain old and new values where applicable.
 
 ### Audit Logs
 
-Record important administrator activities, including:
+Audit actions currently recorded:
 
-- Login and logout
-- Failed login attempts
-- Ticket assignment
-- Ticket updates
-- Category management
-- Administrator account changes
-- Role changes
+- Sign-in: `login_success`, `login_failed`, `login_rate_limited`, `logout`, `access_denied`
+- Tickets: `ticket_assigned`, `ticket_priority_changed`, `ticket_status_changed`
+- Attachments (employees and admins): `attachment_uploaded`, `attachment_deleted`
+- Employees: `employee_name_corrected`
+- Categories: `category_created`, `category_updated`, `category_deactivated`, `category_reactivated`
+- Administrators: `admin_created`, `admin_updated`, `admin_deactivated`, `admin_reactivated`, `admin_password_reset`, `admin_password_changed`, `admin_password_change_failed`
+- Reports: `report_exported`
 
 Audit records should not be silently modified or deleted through normal application workflows.
 
@@ -491,8 +570,19 @@ uv run python create_admin.py
 uv run python reset_admin_password.py
 ```
 
-The reset script also signs that administrator out everywhere. Until Phase 5 adds administrator management in the portal, these are the only ways to create an admin or reset a password.
+Administrators are normally managed in the portal (`/admin/admins`). These scripts are the recovery route, for example to create the first administrator or to regain access when nobody can sign in. The reset script also signs that administrator out everywhere.
 
+
+### Configuration (`backend/.env`, never committed)
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string | required |
+| `COOKIE_SECURE` | `true` in production (HTTPS only cookies) | `false` |
+| `APP_TIMEZONE` | Company timezone for ticket-number years, statistics and reports | `Asia/Kolkata` |
+| `ATTACHMENT_DIR` | Where uploaded files are stored | `backend/storage/attachments` |
+| `EXPORT_MAX_ROWS` | Row limit of the ticket export | `10000` |
+| `LOGIN_WINDOW_MINUTES`, `LOGIN_MAX_FAILED_PER_ADMIN_ID`, `LOGIN_MAX_FAILED_PER_IP` | Login rate limiting | `15`, `10`, `20` |
 
 ## 11. Development Guidelines
 
@@ -610,7 +700,6 @@ Follow this development sequence.
 - [x] Administrator login.
 - [x] Password hashing.
 - [x] Session management.
-- [x] Administrator login.
 - [x] Logout.
 - [x] Authorization.
 - [x] Role management.
@@ -624,7 +713,7 @@ Follow this development sequence.
 ### Phase 3 — Employee Portal
 
 - [x] Employee identification.    
-    - Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP). An admin-side name edit and audit log viewer come in Phases 4–5; until then, abuse is reversed with SQL.
+    - Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP) and can be reviewed in the audit log viewer. There is no admin-side name edit; abuse is reversed with SQL until the employee login is reworked.
 - [x] Ticket submission.    
     - Ticket numbers use the format `TKT-<year>-<6-digit number>` (for example `TKT-2026-000123`). The number restarts at 1 each year and is taken atomically from `ticket_number_counters` inside the ticket-creation transaction. The year follows the `APP_TIMEZONE` setting.
 - [x] Employee record creation.
