@@ -1,23 +1,36 @@
 import csv
 import io
+import os
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import extract, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from admin_auth import ROLE_ADMINISTRATOR, require_roles
+from admin_tickets import ticket_filter_conditions
 from database import get_db
-from models import AdminUser, AuditLog, Ticket, TicketCategory
-from schemas import SummaryReport, SummaryRow, WorkloadReport, WorkloadRow
+from models import AdminUser, AuditLog, Employee, Ticket, TicketCategory
+from schemas import (
+    Priority,
+    Status,
+    SummaryReport,
+    SummaryRow,
+    TicketExportCount,
+    WorkloadReport,
+    WorkloadRow,
+)
 from ticket_rules import ACTIVE_STATUSES, PRIORITIES, STATUSES
 from ticket_service import APP_TIMEZONE
 
 router = APIRouter(prefix="/api/admin/reports", tags=["admin-reports"])
 
 MAX_RANGE_DAYS = 366
+# Overridable for testing, for example EXPORT_MAX_ROWS=2 in backend/.env
+MAX_EXPORT_ROWS = int(os.getenv("EXPORT_MAX_ROWS", "10000"))
 
 
 # ---------- shared: date range ----------
@@ -107,18 +120,23 @@ def _audit_export(
     report: str,
     r: ReportRange,
     rows: int,
+    extra: dict | None = None,
 ) -> None:
+    details = {
+        "date_from": r.date_from.isoformat(),
+        "date_to": r.date_to.isoformat(),
+        "rows": rows,
+    }
+    if extra:
+        details.update(extra)
+
     db.add(
         AuditLog(
             admin_id=admin.id,
             action="report_exported",
             entity_type="report",
             entity_id=report,
-            details={
-                "date_from": r.date_from.isoformat(),
-                "date_to": r.date_to.isoformat(),
-                "rows": rows,
-            },
+            details=details,
             ip_address=request.client.host if request.client else None,
             user_agent=(request.headers.get("user-agent") or "")[:500] or None,
         )
@@ -326,4 +344,143 @@ def workload_csv(
             "Average hours to resolve",
         ],
         rows,
+    )
+
+# ---------- ticket export ----------
+
+
+def get_ticket_filters(
+    status_filter: Status | Literal["Active"] | None = Query(None, alias="status"),
+    priority: Priority | None = None,
+    category_id: int | None = Query(None, gt=0),
+    assignee: str | None = Query(None, max_length=20),
+    q: str | None = Query(None, max_length=100),
+) -> dict:
+    return {
+        "status_filter": status_filter,
+        "priority": priority,
+        "category_id": category_id,
+        "assignee": assignee,
+        "q": q,
+    }
+
+
+def _export_conditions(admin: AdminUser, filters: dict, r: ReportRange) -> list:
+    return ticket_filter_conditions(admin, **filters) + [
+        Ticket.created_at >= r.start,
+        Ticket.created_at < r.end,
+    ]
+
+
+@router.get("/tickets/count", response_model=TicketExportCount)
+def ticket_export_count(
+    r: ReportRange = Depends(get_range),
+    filters: dict = Depends(get_ticket_filters),
+    admin: AdminUser = Depends(require_roles(ROLE_ADMINISTRATOR)),
+    db: Session = Depends(get_db),
+):
+    count = db.scalar(
+        select(func.count())
+        .select_from(Ticket)
+        .join(Employee, Ticket.employee_id == Employee.id)
+        .where(*_export_conditions(admin, filters, r))
+    )
+    return TicketExportCount(
+        count=count, limit=MAX_EXPORT_ROWS, date_from=r.date_from, date_to=r.date_to
+    )
+
+
+@router.get("/tickets.csv")
+def ticket_export_csv(
+    request: Request,
+    include_text: bool = False,
+    r: ReportRange = Depends(get_range),
+    filters: dict = Depends(get_ticket_filters),
+    admin: AdminUser = Depends(require_roles(ROLE_ADMINISTRATOR)),
+    db: Session = Depends(get_db),
+):
+    tz = ZoneInfo(APP_TIMEZONE)
+
+    # One row more than the limit, only to find out whether there are too many
+    tickets = db.scalars(
+        select(Ticket)
+        .join(Employee, Ticket.employee_id == Employee.id)
+        .where(*_export_conditions(admin, filters, r))
+        .options(
+            contains_eager(Ticket.employee),
+            joinedload(Ticket.category),
+            joinedload(Ticket.assigned_admin),
+        )
+        .order_by(Ticket.created_at.asc(), Ticket.id.asc())
+        .limit(MAX_EXPORT_ROWS + 1)
+    ).all()
+
+    if len(tickets) > MAX_EXPORT_ROWS:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"More than {MAX_EXPORT_ROWS:,} tickets match. "
+                "Narrow the date range or the filters."
+            ),
+        )
+
+    def local(value: datetime | None) -> str:
+        return value.astimezone(tz).strftime("%Y-%m-%d %H:%M") if value else ""
+
+    header = [
+        "Ticket number",
+        f"Created ({APP_TIMEZONE})",
+        "Employee ID",
+        "Employee name",
+        "Category",
+        "Subject",
+        "Priority",
+        "Requested priority",
+        "Status",
+        "Assigned to",
+        f"Resolved ({APP_TIMEZONE})",
+        f"Closed ({APP_TIMEZONE})",
+        "Hours to resolve",
+    ]
+    if include_text:
+        header += ["Description", "Resolution notes"]
+
+    rows = []
+    for t in tickets:
+        row = [
+            t.ticket_number,
+            local(t.created_at),
+            t.employee.employee_id,
+            t.employee.full_name,
+            t.category.name,
+            t.subject,
+            t.priority,
+            t.requested_priority,
+            t.status,
+            t.assigned_admin.full_name if t.assigned_admin else "",
+            local(t.resolved_at),
+            local(t.closed_at),
+            _hours((t.resolved_at - t.created_at).total_seconds())
+            if t.resolved_at
+            else "",
+        ]
+        if include_text:
+            row += [t.description, t.resolution_notes or ""]
+        rows.append(row)
+
+    _audit_export(
+        db,
+        request,
+        admin,
+        "tickets",
+        r,
+        len(rows),
+        {
+            "filters": {k: v for k, v in filters.items() if v},
+            "include_text": include_text,
+        },
+    )
+
+    return _csv_response(
+        f"tickets_{r.date_from}_to_{r.date_to}.csv", header, rows
     )

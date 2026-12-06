@@ -152,22 +152,16 @@ def _build_detail(db: Session, ticket_number: str) -> AdminTicketDetail:
         ],
     )
 
-
-# ---------- read endpoints ----------
-
-
-@router.get("", response_model=AdminTicketPage)
-def list_tickets(
-    status_filter: Status | Literal["Active"] | None = Query(None, alias="status"),
-    priority: Priority | None = None,
-    category_id: int | None = Query(None, gt=0),
-    assignee: str | None = Query(None, max_length=20),
-    q: str | None = Query(None, max_length=100),
-    page: int = Query(1, ge=1),
-    page_size: int = Query(25, ge=1, le=100),
-    admin: AdminUser = Depends(require_roles(ROLE_ADMINISTRATOR)),
-    db: Session = Depends(get_db),
-):
+def ticket_filter_conditions(
+    admin: AdminUser,
+    status_filter: str | None,
+    priority: str | None,
+    category_id: int | None,
+    assignee: str | None,
+    q: str | None,
+) -> list:
+    """Filter conditions shared by the ticket list and the ticket export.
+    The query must join Employee, because the search uses its columns."""
     conditions = []
 
     if status_filter == "Active":
@@ -200,6 +194,27 @@ def list_tickets(
                 Employee.full_name.icontains(term, autoescape=True),
             )
         )
+
+    return conditions
+
+# ---------- read endpoints ----------
+
+
+@router.get("", response_model=AdminTicketPage)
+def list_tickets(
+    status_filter: Status | Literal["Active"] | None = Query(None, alias="status"),
+    priority: Priority | None = None,
+    category_id: int | None = Query(None, gt=0),
+    assignee: str | None = Query(None, max_length=20),
+    q: str | None = Query(None, max_length=100),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=100),
+    admin: AdminUser = Depends(require_roles(ROLE_ADMINISTRATOR)),
+    db: Session = Depends(get_db),
+):
+    conditions = ticket_filter_conditions(
+        admin, status_filter, priority, category_id, assignee, q
+    )
 
     join_employee = Ticket.employee_id == Employee.id
 

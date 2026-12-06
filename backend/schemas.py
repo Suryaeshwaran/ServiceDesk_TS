@@ -434,4 +434,10 @@ class WorkloadReport(BaseModel):
     date_from: date
     date_to: date
     days: int
-    rows: list[WorkloadRow]    
+    rows: list[WorkloadRow]   
+
+class TicketExportCount(BaseModel):
+    count: int
+    limit: int
+    date_from: date
+    date_to: date     
