@@ -670,7 +670,10 @@ Follow this development sequence.
 
 - [x] Dashboard statistics.
   - Below the count cards on the admin dashboard: a period selector (7, 30 or 90 days, kept in the address bar), tickets created and resolved per day, tickets by category (created in the period and active now), active tickets per administrator, average time to resolve, and the five oldest active tickets. Days follow `APP_TIMEZONE`. "Resolved" counts tickets that are currently Resolved or Closed, on the day they were resolved. Charts are plain SVG and CSS, with no chart library.
-- [ ] Reports.
+- [x] Reports.
+  - Page at `/admin/reports` with a shared date range (presets for the last 7, 30 and 90 days, this month and last month, or custom; at most 366 days; whole days in the company timezone, `APP_TIMEZONE`; end date included).
+  - Summary: tickets by category, priority and status (created, resolved, active now, average time to resolve), and administrator workload (credited to the current assignee). Both have a CSV download.
+  - Ticket export: CSV of tickets created in the range, filtered like the ticket list; optional description and resolution notes; at most 10,000 rows (`EXPORT_MAX_ROWS`); UTF-8 with a byte-order mark; text cells starting with `=`, `+`, `-`, `@`, tab or carriage return get a leading apostrophe to stop spreadsheet formulas. Every CSV download is recorded in `audit_logs` (`report_exported`).
 
 ### Phase 6 — Testing and Deployment
 
