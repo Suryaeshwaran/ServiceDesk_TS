@@ -184,7 +184,7 @@ Default route:
 
 Employees can:
 
-- Enter Employee ID and Name.
+- Enter Employee ID. Name is required only on the first login (unregistered Employee ID) and optional afterwards.
 - Submit new IT support tickets.
 - View their previously submitted tickets.
 - View ticket status and priority.
@@ -202,6 +202,10 @@ Employees can:
 - If an Employee ID already exists, use the existing employee record.
 - Do not create duplicate employee records because of a name mismatch.
 - Do not silently overwrite an existing employee name.
+- Identification: an unregistered Employee ID requires a name, which is confirmed before the first ticket is submitted.
+- A registered Employee ID can log in with the ID alone; the stored name is used.
+- If a name is entered for a registered ID and it differs from the stored name, the employee chooses to keep the stored name or update it (audited as `employee_name_corrected`). If it matches, login continues directly.
+- The identify endpoint stays read-only; employee records are still created only when the first ticket is submitted.
 
 **Security limitation:**
 
@@ -712,8 +716,8 @@ Follow this development sequence.
 
 ### Phase 3 — Employee Portal
 
-- [x] Employee identification.    
-    - Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP) and can be reviewed in the audit log viewer. There is no admin-side name edit; abuse is reversed with SQL until the employee login is reworked.
+- [x] Employee identification.
+    - Name is required only on first login (unregistered ID); after that the ID alone is enough and the name is optional. A blank name uses the stored name. A different name entered for a registered ID shows the keep or update choice. Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP) and can be reviewed in the audit log viewer. There is no admin-side name edit; abuse is reversed with SQL until the employee login is reworked.
 - [x] Ticket submission.    
     - Ticket numbers use the format `TKT-<year>-<6-digit number>` (for example `TKT-2026-000123`). The number restarts at 1 each year and is taken atomically from `ticket_number_counters` inside the ticket-creation transaction. The year follows the `APP_TIMEZONE` setting.
 - [x] Employee record creation.
