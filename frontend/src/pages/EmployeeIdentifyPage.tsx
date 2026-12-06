@@ -47,7 +47,7 @@ export default function EmployeeIdentifyPage() {
     try {
       const data = await identifyEmployee(
         employeeId.trim().toUpperCase(),
-        enteredName,
+        enteredName || null,
       )
       if (data.is_existing && !data.name_mismatch) {
         proceed({ employee_id: data.employee_id, full_name: data.full_name })
@@ -165,7 +165,7 @@ export default function EmployeeIdentifyPage() {
           id="employee-id"
           className="employee-identify__caps"
           type="text"
-          placeholder="e.g. WTL-121"
+          placeholder="e.g. WTL-999"
           autoComplete="off"
           spellCheck={false}
           value={employeeId}
@@ -181,9 +181,9 @@ export default function EmployeeIdentifyPage() {
           className="employee-identify__caps"
           type="text"
           autoCapitalize="characters"
+          placeholder="Required on first login"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          required
           maxLength={150}
           disabled={loading}
         />

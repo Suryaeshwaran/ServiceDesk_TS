@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 AdminIdStr = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
@@ -45,7 +45,15 @@ EmployeeNameStr = Annotated[
 
 class EmployeeIdentifyRequest(BaseModel):
     employee_id: EmployeeIdStr
-    full_name: EmployeeNameStr
+    # Optional: required only for an Employee ID that is not registered yet
+    full_name: EmployeeNameStr | None = None
+
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def blank_name_is_none(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
 
 class EmployeeIdentifyResponse(BaseModel):

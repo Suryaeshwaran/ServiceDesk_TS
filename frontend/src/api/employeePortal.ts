@@ -17,7 +17,7 @@ import { ApiError , request } from './client'
 
 export function identifyEmployee(
   employeeId: string,
-  fullName: string,
+  fullName: string | null,
 ): Promise<EmployeeIdentifyResult> {
   return request<EmployeeIdentifyResult>('/api/employee/identify', {
     method: 'POST',

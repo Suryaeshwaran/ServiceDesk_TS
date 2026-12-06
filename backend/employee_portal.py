@@ -110,6 +110,11 @@ def identify(payload: EmployeeIdentifyRequest, db: Session = Depends(get_db)):
     )
 
     if employee is None:
+        if payload.full_name is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Name is required the first time you log in.",
+            )
         return EmployeeIdentifyResponse(
             is_existing=False,
             employee_id=payload.employee_id,
@@ -117,12 +122,18 @@ def identify(payload: EmployeeIdentifyRequest, db: Session = Depends(get_db)):
             name_mismatch=False,
         )
 
+    # No name entered: log in with the stored name
+    name_mismatch = payload.full_name is not None and (
+        _normalise(employee.full_name) != _normalise(payload.full_name)
+    )
+
     return EmployeeIdentifyResponse(
         is_existing=True,
         employee_id=employee.employee_id,
         full_name=employee.full_name,
-        name_mismatch=_normalise(employee.full_name) != _normalise(payload.full_name),
+        name_mismatch=name_mismatch,
     )
+    
 
 
 @router.post("/correct-name", response_model=EmployeePublic)
