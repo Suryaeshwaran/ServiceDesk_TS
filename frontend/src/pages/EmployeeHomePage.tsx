@@ -1,24 +1,14 @@
-import { Navigate, useNavigate, Link } from 'react-router-dom'
-import { clearEmployeeIdentity, getEmployeeIdentity } from '../employeeIdentity'
+import { Link } from 'react-router-dom'
+import { useEmployee } from '../employeeContext'
 
 export default function EmployeeHomePage() {
-  const navigate = useNavigate()
-  const identity = getEmployeeIdentity()
-
-  if (!identity) {
-    return <Navigate to="/" replace />
-  }
-
-  function handleSwitch() {
-    clearEmployeeIdentity()
-    navigate('/', { replace: true })
-  }
+  const { employee } = useEmployee()
 
   return (
-    <main style={{ padding: 24, textAlign: 'left' }}>
+    <div style={{ textAlign: 'left' }}>
       <h1>Employee Portal</h1>
       <p>
-        Continuing as {identity.full_name} ({identity.employee_id})
+        Signed in as {employee.full_name} ({employee.employee_id})
       </p>
       <p>
         <Link to="/portal/new">Raise a new ticket</Link>
@@ -26,9 +16,9 @@ export default function EmployeeHomePage() {
       <p>
         <Link to="/portal/tickets">My tickets</Link>
       </p>
-      <button type="button" onClick={handleSwitch}>
-        Not you? Switch employee
-      </button>
-    </main>
+      <p>
+        <Link to="/portal/account/password">Change my password</Link>
+      </p>
+    </div>
   )
 }

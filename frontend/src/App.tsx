@@ -1,9 +1,11 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import AdminLayout from './components/AdminLayout'
+import EmployeeLayout from './components/EmployeeLayout'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 import AdminLoginPage from './pages/AdminLoginPage'
+import EmployeeChangePasswordPage from './pages/EmployeeChangePasswordPage'
 import EmployeeHomePage from './pages/EmployeeHomePage'
-import EmployeeIdentifyPage from './pages/EmployeeIdentifyPage'
+import EmployeeLoginPage from './pages/EmployeeLoginPage'
 import MyTicketsPage from './pages/MyTicketsPage'
 import NewTicketPage from './pages/NewTicketPage'
 import TicketDetailPage from './pages/TicketDetailPage'
@@ -19,12 +21,16 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<EmployeeIdentifyPage />} />
-        <Route path="/portal" element={<EmployeeHomePage />} />
-        <Route path="/portal/new" element={<NewTicketPage />} />
-        <Route path="/portal/tickets" element={<MyTicketsPage />} />
-        <Route path="/portal/tickets/:ticketNumber" element={<TicketDetailPage />} />
-      
+        <Route path="/" element={<EmployeeLoginPage />} />
+
+        <Route element={<EmployeeLayout />}>
+          <Route path="/portal" element={<EmployeeHomePage />} />
+          <Route path="/portal/new" element={<NewTicketPage />} />
+          <Route path="/portal/tickets" element={<MyTicketsPage />} />
+          <Route path="/portal/tickets/:ticketNumber" element={<TicketDetailPage />} />
+          <Route path="/portal/account/password" element={<EmployeeChangePasswordPage />} />
+        </Route>
+
         <Route path="/admin" element={<AdminLoginPage />} />
         <Route element={<AdminLayout />}>
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />

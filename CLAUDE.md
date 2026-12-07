@@ -121,6 +121,7 @@ serviceDesk_TS/
 │   │   ├── App.tsx                  routes
 │   │   ├── App.css                  unused Vite template styles
 │   │   ├── adminContext.ts          admin session context and useAdmin hook
+│   │   ├── employeeContext.ts       employee session context and useEmployee hook
 │   │   ├── dayUtils.ts              date helpers
 │   │   ├── format.ts                date, file size and duration formatting
 │   │   ├── reportDates.ts           report date range presets
@@ -145,6 +146,7 @@ serviceDesk_TS/
 Frontend components (`frontend/src/components/`):
 
 - `AdminLayout` — admin shell: session check, header navigation, log out.
+- `EmployeeLayout` — employee shell: loads the employee session, navigation, change password, log out. Redirects to `/` when there is no session.
 - `AdminTicketControls`, `AdminTicketComments`, `AdminTicketAttachments` — parts of the admin ticket page.
 - `TicketComments`, `TicketAttachments` — parts of the employee ticket page.
 - `DashboardStatistics`, `DailyChart`, `BarList` — dashboard statistics (plain SVG and CSS, no chart library).
@@ -778,7 +780,7 @@ Follow this development sequence.
     - All endpoints require the Administrator role and `X-Requested-With: ServiceDesk` on writes.
     - `revoke_employee_sessions()` is now public in `employee_auth.py`.
     - Frontend page `/admin/employees` is Step 6, not yet built.
-- [ ] Employee password change page at `/portal/account/password` (frontend, Step 5).
+- [x] Step 5: Employee password change page at `/portal/account/password` (done with the employee frontend; see below).
 - [ ] Admin password reset for employees (no current password; revokes the employee's sessions).
 - [ ] Admin edit of employee name (audited as `employee_name_corrected` with old and new name).
 - [ ] Admin activate and deactivate employees (blocks login, revokes sessions, keeps tickets).
@@ -787,7 +789,13 @@ Follow this development sequence.
     - Removed: `POST /identify`, `POST /correct-name`, and the name-confirmation logic.
     - `POST /tickets` no longer accepts `employee_id` or `full_name`; the ticket belongs to the logged-in employee. Employee records are never created by ticket submission (`get_or_create_employee` removed).
     - Employee write endpoints need `X-Requested-With: ServiceDesk`.
-- [ ] Employee frontend (Step 5): login page, password change page and session-based API calls.
+- [x] Step 5: Employee frontend uses password login and the server session.
+    - `/` is the employee login page (Employee ID and password). The first-login name form, confirm step and keep-or-update step were removed.
+    - `EmployeeLayout` loads `/api/employee/auth/me` once and guards every `/portal` page. A 401 at any point sends the employee to `/`.
+    - `sessionStorage` identity (`employeeIdentity.ts`) is removed. Ticket, comment and attachment calls send no employee ID; they rely on the session cookie.
+    - `/portal/account/password`: change password (current password required; other sessions are signed out).
+    - Removed `EmployeeIdentifyPage.tsx` and `employeeIdentity.ts`. Added `EmployeeLoginPage.tsx`, `EmployeeChangePasswordPage.tsx`, `EmployeeLayout.tsx`, `api/employeeAuth.ts`, `employeeContext.ts`.
+- [ ] Step 6: `/admin/employees` admin page (create, bulk import, rename, password reset, activate/deactivate).
 - [ ] `/admin/employees` page for administrators.
 
 ### Phase 4 — Administrator Portal

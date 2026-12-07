@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { addTicketComment, getTicketComments } from '../api/employeePortal'
+import { useEmployee } from '../employeeContext'
 import { formatDateTime } from '../format'
 import type { TicketComment } from '../types/ticket'
 import './TicketComments.css'
@@ -11,11 +12,11 @@ const AUTHOR_LABELS: Record<string, string> = {
 }
 
 interface Props {
-  employeeId: string
   ticketNumber: string
 }
 
-export default function TicketComments({ employeeId, ticketNumber }: Props) {
+export default function TicketComments({ ticketNumber }: Props) {
+  const { sessionExpired } = useEmployee()
   const [comments, setComments] = useState<TicketComment[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -27,12 +28,17 @@ export default function TicketComments({ employeeId, ticketNumber }: Props) {
   useEffect(() => {
     let cancelled = false
 
-    getTicketComments(employeeId, ticketNumber)
+    getTicketComments(ticketNumber)
       .then((data) => {
         if (!cancelled) setComments(data)
       })
-      .catch(() => {
-        if (!cancelled) setLoadError('Unable to load comments. Please try again.')
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.status === 401) {
+          sessionExpired()
+          return
+        }
+        setLoadError('Unable to load comments. Please try again.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -41,7 +47,7 @@ export default function TicketComments({ employeeId, ticketNumber }: Props) {
     return () => {
       cancelled = true
     }
-  }, [employeeId, ticketNumber])
+  }, [ticketNumber, sessionExpired])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -49,10 +55,14 @@ export default function TicketComments({ employeeId, ticketNumber }: Props) {
     setSubmitting(true)
 
     try {
-      const created = await addTicketComment(employeeId, ticketNumber, text.trim())
+      const created = await addTicketComment(ticketNumber, text.trim())
       setComments((current) => [...current, created])
       setText('')
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        sessionExpired()
+        return
+      }
       setPostError(
         err instanceof ApiError
           ? err.message

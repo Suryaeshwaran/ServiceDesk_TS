@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { getMyTicket } from '../api/employeePortal'
 import TicketAttachments from '../components/TicketAttachments'
 import TicketComments from '../components/TicketComments'
-import { getEmployeeIdentity } from '../employeeIdentity'
+import { useEmployee } from '../employeeContext'
 import { formatDateTime } from '../format'
 import type { TicketDetail, TicketHistoryEntry } from '../types/ticket'
 import './TicketDetailPage.css'
@@ -31,24 +31,27 @@ function describeHistory(entry: TicketHistoryEntry): string {
 
 export default function TicketDetailPage() {
   const { ticketNumber } = useParams<{ ticketNumber: string }>()
-  const identity = getEmployeeIdentity()
-  const employeeId = identity?.employee_id
+  const { sessionExpired } = useEmployee()
 
   const [ticket, setTicket] = useState<TicketDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!employeeId || !ticketNumber) return
+    if (!ticketNumber) return
 
     let cancelled = false
 
-    getMyTicket(employeeId, ticketNumber)
+    getMyTicket(ticketNumber)
       .then((data) => {
         if (!cancelled) setTicket(data)
       })
       .catch((err) => {
         if (cancelled) return
+        if (err instanceof ApiError && err.status === 401) {
+          sessionExpired()
+          return
+        }
         setError(
           err instanceof ApiError && err.status === 404
             ? 'Ticket not found.'
@@ -62,11 +65,7 @@ export default function TicketDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [employeeId, ticketNumber])
-
-  if (!identity) {
-    return <Navigate to="/" replace />
-  }
+  }, [ticketNumber, sessionExpired])
 
   let content
   if (loading) {
@@ -147,15 +146,11 @@ export default function TicketDetailPage() {
         )}
 
         <TicketAttachments
-          employeeId={identity.employee_id}
           ticketNumber={ticket.ticket_number}
           canDelete={ticket.status !== 'Closed'}
         />
 
-        <TicketComments
-          employeeId={identity.employee_id}
-          ticketNumber={ticket.ticket_number}
-        />
+        <TicketComments ticketNumber={ticket.ticket_number} />
       </>
     )
   }

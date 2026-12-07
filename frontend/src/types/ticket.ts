@@ -9,8 +9,7 @@ export interface Category {
 }
 
 export interface TicketCreateInput {
-  employee_id: string
-  full_name: string
+  // The employee comes from the session; only ticket fields are sent
   category_id: number
   subject: string
   description: string

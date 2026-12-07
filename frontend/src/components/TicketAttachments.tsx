@@ -6,6 +6,7 @@ import {
   getTicketAttachments,
   uploadTicketAttachment,
 } from '../api/employeePortal'
+import { useEmployee } from '../employeeContext'
 import { formatDateTime, formatFileSize } from '../format'
 import type { Attachment } from '../types/ticket'
 import './TicketAttachments.css'
@@ -21,12 +22,12 @@ const UPLOADER_LABELS: Record<string, string> = {
 }
 
 interface Props {
-  employeeId: string
   ticketNumber: string
   canDelete: boolean
 }
 
-export default function TicketAttachments({ employeeId, ticketNumber, canDelete }: Props) {
+export default function TicketAttachments({ ticketNumber, canDelete }: Props) {
+  const { sessionExpired } = useEmployee()
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -36,18 +37,21 @@ export default function TicketAttachments({ employeeId, ticketNumber, canDelete 
   const [actionError, setActionError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
-  
+
   useEffect(() => {
     let cancelled = false
 
-    getTicketAttachments(employeeId, ticketNumber)
+    getTicketAttachments(ticketNumber)
       .then((data) => {
         if (!cancelled) setAttachments(data)
       })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadError('Unable to load attachments. Please try again.')
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.status === 401) {
+          sessionExpired()
+          return
         }
+        setLoadError('Unable to load attachments. Please try again.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -56,9 +60,9 @@ export default function TicketAttachments({ employeeId, ticketNumber, canDelete 
     return () => {
       cancelled = true
     }
-  }, [employeeId, ticketNumber])
+  }, [ticketNumber, sessionExpired])
 
-    // The limit applies to the employee's own uploads, not files added by IT
+  // The limit applies to the employee's own uploads, not files added by IT
   const ownUploads = attachments.filter((a) => a.uploader_type === 'Employee').length
   const limitReached = ownUploads >= MAX_FILES
 
@@ -81,11 +85,15 @@ export default function TicketAttachments({ employeeId, ticketNumber, canDelete 
     setUploading(true)
 
     try {
-      const created = await uploadTicketAttachment(employeeId, ticketNumber, file)
+      const created = await uploadTicketAttachment(ticketNumber, file)
       setAttachments((current) => [...current, created])
       setFile(null)
       if (inputRef.current) inputRef.current.value = ''
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        sessionExpired()
+        return
+      }
       setActionError(
         err instanceof ApiError
           ? err.message
@@ -99,15 +107,19 @@ export default function TicketAttachments({ employeeId, ticketNumber, canDelete 
   async function handleDownload(attachment: Attachment) {
     setActionError(null)
     try {
-      await downloadTicketAttachment(employeeId, ticketNumber, attachment)
+      await downloadTicketAttachment(ticketNumber, attachment)
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        sessionExpired()
+        return
+      }
       setActionError(
         err instanceof ApiError ? err.message : 'Unable to download this file.',
       )
     }
   }
 
-    async function handleDelete(attachment: Attachment) {
+  async function handleDelete(attachment: Attachment) {
     if (
       !window.confirm(
         `Delete "${attachment.original_filename}"? This cannot be undone.`,
@@ -120,9 +132,13 @@ export default function TicketAttachments({ employeeId, ticketNumber, canDelete 
     setDeletingId(attachment.id)
 
     try {
-      await deleteTicketAttachment(employeeId, ticketNumber, attachment.id)
+      await deleteTicketAttachment(ticketNumber, attachment.id)
       setAttachments((current) => current.filter((a) => a.id !== attachment.id))
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        sessionExpired()
+        return
+      }
       setActionError(
         err instanceof ApiError
           ? err.message

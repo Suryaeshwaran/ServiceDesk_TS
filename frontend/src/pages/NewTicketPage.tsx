@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { getCategories, submitTicket } from '../api/employeePortal'
-import { getEmployeeIdentity } from '../employeeIdentity'
+import { useEmployee } from '../employeeContext'
 import {
   PRIORITIES,
   type Category,
@@ -12,7 +12,7 @@ import {
 import './NewTicketPage.css'
 
 export default function NewTicketPage() {
-  const identity = getEmployeeIdentity()
+  const { employee, sessionExpired } = useEmployee()
 
   const [categories, setCategories] = useState<Category[]>([])
   const [categoriesLoading, setCategoriesLoading] = useState(true)
@@ -48,21 +48,14 @@ export default function NewTicketPage() {
     }
   }, [])
 
-  if (!identity) {
-    return <Navigate to="/" replace />
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!identity) return
 
     setError(null)
     setSubmitting(true)
 
     try {
       const ticket = await submitTicket({
-        employee_id: identity.employee_id,
-        full_name: identity.full_name,
         category_id: Number(categoryId),
         subject: subject.trim(),
         description: description.trim(),
@@ -70,6 +63,10 @@ export default function NewTicketPage() {
       })
       setCreated(ticket)
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        sessionExpired()
+        return
+      }
       setError(
         err instanceof ApiError
           ? err.message
@@ -146,7 +143,7 @@ export default function NewTicketPage() {
       <form className="new-ticket__card" onSubmit={handleSubmit}>
         <h1>Raise a ticket</h1>
         <p>
-          Submitting as {identity.full_name} ({identity.employee_id})
+          Submitting as {employee.full_name} ({employee.employee_id})
         </p>
 
         <label htmlFor="ticket-category">Category</label>

@@ -1,33 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { ApiError } from '../api/client'
 import { getMyTickets } from '../api/employeePortal'
-import { getEmployeeIdentity } from '../employeeIdentity'
+import { useEmployee } from '../employeeContext'
 import type { TicketSummary } from '../types/ticket'
 import './MyTicketsPage.css'
 import { formatDateTime } from '../format'
 
-
 export default function MyTicketsPage() {
-  const identity = getEmployeeIdentity()
-  const employeeId = identity?.employee_id
+  const { employee, sessionExpired } = useEmployee()
 
   const [tickets, setTickets] = useState<TicketSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!employeeId) return
-
     let cancelled = false
 
-    getMyTickets(employeeId)
+    getMyTickets()
       .then((data) => {
         if (!cancelled) setTickets(data)
       })
-      .catch(() => {
-        if (!cancelled) {
-          setError('Unable to load your tickets. Please try again.')
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.status === 401) {
+          sessionExpired()
+          return
         }
+        setError('Unable to load your tickets. Please try again.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -36,11 +36,7 @@ export default function MyTicketsPage() {
     return () => {
       cancelled = true
     }
-  }, [employeeId])
-
-  if (!identity) {
-    return <Navigate to="/" replace />
-  }
+  }, [sessionExpired])
 
   let content
   if (loading) {
@@ -94,16 +90,16 @@ export default function MyTicketsPage() {
   }
 
   return (
-    <main className="my-tickets">
+    <div className="my-tickets">
       <h1>My tickets</h1>
       <p>
-        {identity.full_name} ({identity.employee_id})
+        {employee.full_name} ({employee.employee_id})
       </p>
       <p className="my-tickets__actions">
         <Link to="/portal/new">Raise a new ticket</Link>
         <Link to="/portal">Back to portal</Link>
       </p>
       {content}
-    </main>
+    </div>
   )
 }
