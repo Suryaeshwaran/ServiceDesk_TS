@@ -34,39 +34,6 @@ EmployeeIdStr = Annotated[
     ),
 ]
 
-EmployeeNameStr = Annotated[
-    str,
-    StringConstraints(
-        strip_whitespace=True, to_upper=True, min_length=1, max_length=150
-    ),
-    AfterValidator(_collapse_spaces),
-]
-
-
-class EmployeeIdentifyRequest(BaseModel):
-    employee_id: EmployeeIdStr
-    # Optional: required only for an Employee ID that is not registered yet
-    full_name: EmployeeNameStr | None = None
-
-    @field_validator("full_name", mode="before")
-    @classmethod
-    def blank_name_is_none(cls, value):
-        if isinstance(value, str) and not value.strip():
-            return None
-        return value
-
-
-class EmployeeIdentifyResponse(BaseModel):
-    is_existing: bool
-    employee_id: str
-    # Stored name if the employee exists, otherwise the name that was entered
-    full_name: str
-    name_mismatch: bool
-
-class EmployeeCorrectNameRequest(BaseModel):
-    employee_id: EmployeeIdStr
-    full_name: EmployeeNameStr
-
 
 class EmployeeLoginRequest(BaseModel):
     employee_id: EmployeeIdStr
@@ -87,11 +54,6 @@ class EmployeeMePublic(BaseModel):
     last_login_at: datetime | None
 
 
-class EmployeePublic(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    employee_id: str
-    full_name: str    
 Priority = Literal["Low", "Medium", "High", "Critical"]
 
 
@@ -104,8 +66,7 @@ class CategoryPublic(BaseModel):
 
 
 class TicketCreateRequest(BaseModel):
-    employee_id: EmployeeIdStr
-    full_name: EmployeeNameStr
+    # The employee comes from the logged-in session, never from the request body
     category_id: int = Field(gt=0)
     subject: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)

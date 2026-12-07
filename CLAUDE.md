@@ -782,7 +782,12 @@ Follow this development sequence.
 - [ ] Admin password reset for employees (no current password; revokes the employee's sessions).
 - [ ] Admin edit of employee name (audited as `employee_name_corrected` with old and new name).
 - [ ] Admin activate and deactivate employees (blocks login, revokes sessions, keeps tickets).
-- [ ] Remove the ID-only identification flow, the name confirmation steps and ticket-time employee creation.
+- [x] Step 4: Employee portal backend uses the session (`employee_portal.py`).
+    - Every `/api/employee` ticket route now takes the employee from `get_current_employee` (session cookie). The `X-Employee-ID` header is no longer read, so a client cannot choose whose tickets to see.
+    - Removed: `POST /identify`, `POST /correct-name`, and the name-confirmation logic.
+    - `POST /tickets` no longer accepts `employee_id` or `full_name`; the ticket belongs to the logged-in employee. Employee records are never created by ticket submission (`get_or_create_employee` removed).
+    - Employee write endpoints need `X-Requested-With: ServiceDesk`.
+- [ ] Employee frontend (Step 5): login page, password change page and session-based API calls.
 - [ ] `/admin/employees` page for administrators.
 
 ### Phase 4 — Administrator Portal

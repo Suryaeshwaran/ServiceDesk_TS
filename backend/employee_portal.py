@@ -2,7 +2,6 @@ from fastapi import (
     APIRouter,
     Depends,
     File,
-    Header,
     HTTPException,
     Request,
     UploadFile,
@@ -31,22 +30,19 @@ from models import (
     TicketComment,
     TicketHistory,
 )
+from employee_auth import get_current_employee
 from schemas import (
     AttachmentPublic,
     CategoryPublic,
     CommentCreateRequest,
     CommentPublic,
-    EmployeeCorrectNameRequest,
-    EmployeeIdentifyRequest,
-    EmployeeIdentifyResponse,
-    EmployeePublic,
     TicketCreated,
     TicketCreateRequest,
     TicketDetail,
     TicketHistoryEntry,
     TicketSummary,
 )
-from ticket_service import create_ticket, get_or_create_employee
+from ticket_service import create_ticket
 
 router = APIRouter(prefix="/api/employee", tags=["employee-portal"])
 
@@ -57,34 +53,10 @@ MAX_LISTED_TICKETS = 200
 EMPLOYEE_VISIBLE_HISTORY_FIELDS = ("status", "priority")
 
 
-def get_employee_id(
-    x_employee_id: str = Header(..., max_length=50),
-) -> str:
-    """Employee ID from the request header, normalised like everywhere else.
-
-    This is identification only, not authentication.
-    """
-    employee_id = x_employee_id.strip().upper()
-    if not employee_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Employee ID is required",
-        )
-    return employee_id
-
-
 def _get_owned_ticket(
-    db: Session, employee_id: str, ticket_number: str
-) -> tuple[Employee, Ticket]:
-    """Return the employee and ticket, or 404 if the ticket is not theirs."""
-    not_found = HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found"
-    )
-
-    employee = db.scalar(select(Employee).where(Employee.employee_id == employee_id))
-    if employee is None:
-        raise not_found
-
+    db: Session, employee: Employee, ticket_number: str
+) -> Ticket:
+    """Return the ticket if it belongs to this employee, otherwise 404."""
     ticket = db.scalar(
         select(Ticket)
         .where(
@@ -94,80 +66,10 @@ def _get_owned_ticket(
         .options(joinedload(Ticket.category))
     )
     if ticket is None:
-        raise not_found
-
-    return employee, ticket
-
-def _normalise(name: str) -> str:
-    return " ".join(name.split()).casefold()
-
-
-@router.post("/identify", response_model=EmployeeIdentifyResponse)
-def identify(payload: EmployeeIdentifyRequest, db: Session = Depends(get_db)):
-    """Look up an employee by Employee ID only. Read-only: creates nothing."""
-    employee = db.scalar(
-        select(Employee).where(Employee.employee_id == payload.employee_id)
-    )
-
-    if employee is None:
-        if payload.full_name is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Name is required the first time you log in.",
-            )
-        return EmployeeIdentifyResponse(
-            is_existing=False,
-            employee_id=payload.employee_id,
-            full_name=payload.full_name,
-            name_mismatch=False,
-        )
-
-    # No name entered: log in with the stored name
-    name_mismatch = payload.full_name is not None and (
-        _normalise(employee.full_name) != _normalise(payload.full_name)
-    )
-
-    return EmployeeIdentifyResponse(
-        is_existing=True,
-        employee_id=employee.employee_id,
-        full_name=employee.full_name,
-        name_mismatch=name_mismatch,
-    )
-    
-
-
-@router.post("/correct-name", response_model=EmployeePublic)
-def correct_name(
-    payload: EmployeeCorrectNameRequest,
-    request: Request,
-    db: Session = Depends(get_db),
-):
-    """Explicit, audited correction of a stored employee name."""
-    employee = db.scalar(
-        select(Employee).where(Employee.employee_id == payload.employee_id)
-    )
-    if employee is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found"
         )
-
-    if employee.full_name != payload.full_name:
-        old_name = employee.full_name
-        employee.full_name = payload.full_name
-        db.add(
-            AuditLog(
-                admin_id=None,
-                action="employee_name_corrected",
-                entity_type="employee",
-                entity_id=employee.employee_id,
-                details={"old_name": old_name, "new_name": payload.full_name},
-                ip_address=request.client.host if request.client else None,
-                user_agent=(request.headers.get("user-agent") or "")[:500] or None,
-            )
-        )
-        db.commit()
-
-    return employee
+    return ticket
 
 
 @router.get("/categories", response_model=list[CategoryPublic])
@@ -182,7 +84,11 @@ def list_categories(db: Session = Depends(get_db)):
 @router.post(
     "/tickets", response_model=TicketCreated, status_code=status.HTTP_201_CREATED
 )
-def submit_ticket(payload: TicketCreateRequest, db: Session = Depends(get_db)):
+def submit_ticket(
+    payload: TicketCreateRequest,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
     category = db.scalar(
         select(TicketCategory).where(
             TicketCategory.id == payload.category_id,
@@ -194,8 +100,7 @@ def submit_ticket(payload: TicketCreateRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid ticket category"
         )
 
-    # One transaction: employee (if new) + ticket + history, committed together
-    employee = get_or_create_employee(db, payload.employee_id, payload.full_name)
+    # One transaction: ticket + history, committed together
     ticket = create_ticket(
         db,
         employee=employee,
@@ -219,16 +124,12 @@ def submit_ticket(payload: TicketCreateRequest, db: Session = Depends(get_db)):
         employee_name=employee.full_name,
     )
 
+
 @router.get("/tickets", response_model=list[TicketSummary])
 def list_my_tickets(
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    employee = db.scalar(select(Employee).where(Employee.employee_id == employee_id))
-    if employee is None:
-        # Identified but has not submitted a ticket yet
-        return []
-
     tickets = db.scalars(
         select(Ticket)
         .where(Ticket.employee_id == employee.id)
@@ -253,28 +154,11 @@ def list_my_tickets(
 @router.get("/tickets/{ticket_number}", response_model=TicketDetail)
 def get_my_ticket(
     ticket_number: str,
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    not_found = HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found"
-    )
-
-    employee = db.scalar(select(Employee).where(Employee.employee_id == employee_id))
-    if employee is None:
-        raise not_found
-
     # The ticket must belong to this employee; otherwise it is "not found"
-    ticket = db.scalar(
-        select(Ticket)
-        .where(
-            Ticket.ticket_number == ticket_number.strip().upper(),
-            Ticket.employee_id == employee.id,
-        )
-        .options(joinedload(Ticket.category))
-    )
-    if ticket is None:
-        raise not_found
+    ticket = _get_owned_ticket(db, employee, ticket_number)
 
     history = db.scalars(
         select(TicketHistory)
@@ -307,10 +191,10 @@ def get_my_ticket(
 @router.get("/tickets/{ticket_number}/comments", response_model=list[CommentPublic])
 def list_comments(
     ticket_number: str,
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    _, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+    ticket = _get_owned_ticket(db, employee, ticket_number)
 
     return db.scalars(
         select(TicketComment)
@@ -327,10 +211,10 @@ def list_comments(
 def add_comment(
     ticket_number: str,
     payload: CommentCreateRequest,
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    employee, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+    ticket = _get_owned_ticket(db, employee, ticket_number)
 
     comment = TicketComment(
         ticket_id=ticket.id,
@@ -349,10 +233,10 @@ def add_comment(
 )
 def list_attachments(
     ticket_number: str,
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    _, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+    ticket = _get_owned_ticket(db, employee, ticket_number)
 
     return db.scalars(
         select(TicketAttachment)
@@ -370,10 +254,10 @@ def upload_attachment(
     ticket_number: str,
     request: Request,
     file: UploadFile = File(...),
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    employee, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+    ticket = _get_owned_ticket(db, employee, ticket_number)
 
     # Serialise uploads to the same ticket so the per-ticket limit holds
     db.execute(select(Ticket.id).where(Ticket.id == ticket.id).with_for_update())
@@ -444,10 +328,10 @@ def upload_attachment(
 def download_attachment(
     ticket_number: str,
     attachment_id: int,
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    _, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+    ticket = _get_owned_ticket(db, employee, ticket_number)
 
     attachment = db.scalar(
         select(TicketAttachment).where(
@@ -483,10 +367,10 @@ def delete_attachment(
     ticket_number: str,
     attachment_id: int,
     request: Request,
-    employee_id: str = Depends(get_employee_id),
+    employee: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    employee, ticket = _get_owned_ticket(db, employee_id, ticket_number)
+    ticket = _get_owned_ticket(db, employee, ticket_number)
 
     attachment = db.scalar(
         select(TicketAttachment).where(

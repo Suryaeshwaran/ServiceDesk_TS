@@ -18,29 +18,6 @@ from models import (
 APP_TIMEZONE = os.getenv("APP_TIMEZONE", "Asia/Kolkata")
 
 
-def get_or_create_employee(db: Session, employee_id: str, full_name: str) -> Employee:
-    """Find an employee by Employee ID only, creating one if it does not exist.
-
-    An existing employee's name is never changed here.
-    """
-    query = select(Employee).where(Employee.employee_id == employee_id)
-
-    employee = db.scalar(query)
-    if employee is not None:
-        return employee
-
-    try:
-        with db.begin_nested():
-            employee = Employee(employee_id=employee_id, full_name=full_name)
-            db.add(employee)
-    except IntegrityError:
-        # Another request created the same employee first; use that record
-        employee = db.scalar(query)
-        if employee is None:
-            raise
-    return employee
-
-
 def _next_ticket_number(db: Session) -> str:
     """Atomically take the next number for the current year (restarts each year).
 
