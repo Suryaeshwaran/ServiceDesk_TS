@@ -29,6 +29,18 @@ class Employee(Base):
     )
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
 
+    # NULL until an administrator sets a password; such an employee cannot log in
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    password_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -37,6 +49,7 @@ class Employee(Base):
     )
 
     tickets = relationship("Ticket", back_populates="employee")
+    sessions = relationship("EmployeeSession", back_populates="employee")
 
 
 class Role(Base):
@@ -349,6 +362,38 @@ class AdminSession(Base):
     )
 
     admin = relationship("AdminUser")
+
+class EmployeeSession(Base):
+    __tablename__ = "employee_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id"), nullable=False, index=True
+    )
+
+    token_hash: Mapped[str] = mapped_column(
+        String(255), unique=True, nullable=False
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    last_activity_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    employee = relationship("Employee", back_populates="sessions")
+
 
 class TicketNumberCounter(Base):
     __tablename__ = "ticket_number_counters"

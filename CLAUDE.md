@@ -71,7 +71,7 @@ serviceDesk_TS/
 │
 ├── backend/
 │   ├── migration/
-│   │   ├── versions/                Alembic migrations (8); never edit applied ones
+│   │   ├── versions/                Alembic migrations (9); never edit applied ones
 │   │   ├── env.py
 │   │   ├── README
 │   │   └── script.py.mako
@@ -79,7 +79,7 @@ serviceDesk_TS/
 │   │
 │   ├── main.py                      FastAPI app, router registration, health endpoints
 │   ├── database.py                  engine, session factory, get_db dependency
-│   ├── models.py                    SQLAlchemy models (11 tables)
+│   ├── models.py                    SQLAlchemy models (12 tables)
 │   ├── schemas.py                   Pydantic request and response schemas
 │   ├── security.py                  Argon2id hashing, session tokens, password rules
 │   ├── ticket_rules.py              statuses, priorities, allowed status transitions
@@ -94,7 +94,9 @@ serviceDesk_TS/
 │   ├── admin_categories.py          /api/admin/categories
 │   ├── admin_admins.py              /api/admin/admins, including /me/password
 │   ├── admin_reports.py             /api/admin/reports: summary, workload, ticket export (CSV)
-│   ├── employee_portal.py           /api/employee: identify, tickets, comments, attachments
+│   ├── employee_auth.py             /api/employee/auth: login, logout, me, change password, employee session check, rate limit
+│   ├── employee_portal.py           /api/employee: tickets, comments, attachments (employee session required)
+│   ├── admin_employees.py           /api/admin/employees: list, create, bulk import (CSV), rename, activate/deactivate, reset password
 │   │
 │   ├── create_admin.py              command line: create an administrator
 │   ├── reset_admin_password.py      command line: reset a password (signs that admin out)
@@ -111,7 +113,7 @@ serviceDesk_TS/
 ├── frontend/
 │   ├── public/                      favicon.svg, icons.svg
 │   ├── src/
-│   │   ├── api/                     client.ts (fetch helper), adminAuth.ts, adminPortal.ts, employeePortal.ts
+│   │   ├── api/                     client.ts (fetch helper), adminAuth.ts, adminPortal.ts, employeeAuth.ts, employeePortal.ts
 │   │   ├── components/              reusable parts (see below)
 │   │   ├── pages/                   one file per page, with its CSS (see below)
 │   │   ├── types/                   admin.ts, employee.ts, ticket.ts
@@ -120,7 +122,6 @@ serviceDesk_TS/
 │   │   ├── App.css                  unused Vite template styles
 │   │   ├── adminContext.ts          admin session context and useAdmin hook
 │   │   ├── dayUtils.ts              date helpers
-│   │   ├── employeeIdentity.ts      employee identity kept in sessionStorage
 │   │   ├── format.ts                date, file size and duration formatting
 │   │   ├── reportDates.ts           report date range presets
 │   │   ├── ticketOptions.ts         status and priority lists
@@ -153,7 +154,8 @@ Application routes:
 
 | Route | Page |
 | --- | --- |
-| `/` | Employee identification |
+| `/` | Employee login (Employee ID and password) |
+| `/portal/account/password` | Employee: change my password (current password required) |
 | `/portal` | Employee home |
 | `/portal/new` | Raise a ticket |
 | `/portal/tickets` | My tickets |
@@ -165,6 +167,7 @@ Application routes:
 | `/admin/reports` | Reports and CSV downloads |
 | `/admin/categories` | Category management |
 | `/admin/admins` | Administrator management |
+| `/admin/employees` | Employee management: create, bulk import, rename, password reset, activate/deactivate |
 | `/admin/audit` | Audit log viewer |
 | `/admin/account/password` | Change my password |
 
@@ -182,38 +185,43 @@ Default route:
 
 `/`
 
+Employee login requires:
+
+- Employee ID
+- Password
+
 Employees can:
 
-- Enter Employee ID. Name is required only on the first login (unregistered Employee ID) and optional afterwards.
+- Log in with Employee ID and password.
 - Submit new IT support tickets.
 - View their previously submitted tickets.
 - View ticket status and priority.
 - Add comments to their tickets.
 - Upload supporting attachments.
 - View ticket history where appropriate.
+- Change their own password (current password required).
 
-#### Employee Identification Rules
+#### Employee Account Rules
 
-- Employee ID is the unique employee identifier.
-- Employee Name is descriptive information only.
-- Employee lookup must use Employee ID only.
-- Never use Employee Name for employee lookup or ticket ownership.
-- If an Employee ID does not exist, create the employee record during first ticket submission.
-- If an Employee ID already exists, use the existing employee record.
-- Do not create duplicate employee records because of a name mismatch.
-- Do not silently overwrite an existing employee name.
-- Identification: an unregistered Employee ID requires a name, which is confirmed before the first ticket is submitted.
-- A registered Employee ID can log in with the ID alone; the stored name is used.
-- If a name is entered for a registered ID and it differs from the stored name, the employee chooses to keep the stored name or update it (audited as `employee_name_corrected`). If it matches, login continues directly.
-- The identify endpoint stays read-only; employee records are still created only when the first ticket is submitted.
+- Employee accounts are created by administrators only, in the admin portal (`/admin/employees`) or by bulk import. Employee records are no longer created when a ticket is submitted.
+- Employee ID is the unique employee identifier and is the login name. Ticket ownership is always by Employee ID.
+- Employee Name is descriptive information. It is entered by an administrator, and an administrator can correct it (audited as `employee_name_corrected`).
+- Employee records are never created or overwritten by a name mismatch. Do not silently overwrite an employee name.
+- Each employee has a password (8 to 128 characters, Argon2id hashed). Passwords are never stored in plaintext or logged.
+- An administrator sets the initial password and can reset it without the employee's current password. Forced password change at next login is not used.
+- An employee changes their own password only while logged in, and must enter the current password. There is no self-service "forgot password" or reset without current password.
+- Deactivating an employee blocks login and revokes their sessions. Their tickets, comments and attachments are kept.
+- Employees who existed before password login have no password until an administrator sets one; until then they cannot log in.
+- Employee sessions are HTTP-only cookies with the same lifetime as administrator sessions (8 hours), are revocable, and are separate from administrator sessions.
+- Login uses the same generic error for unknown Employee IDs, wrong passwords and inactive accounts.
+- Employee login is rate limited, separately from administrator login.
+- Employee write endpoints require the header `X-Requested-With: ServiceDesk`, the same as admin write endpoints.
 
-**Security limitation:**
+**Security note:**
 
-Employee ID and Name are not authentication credentials.
+Employee login is password based, but the portal is not a verified identity system. Employee passwords are set by administrators and are not linked to a company directory, email or SMS. Do not describe employee identity as externally verified.
 
-Anyone who knows an employee ID may potentially access that employee's tickets under this design. Do not describe this portal as securely authenticated.
-
-Keep this limitation documented and do not introduce claims of verified employee identity.
+Employees can still reach their own tickets from any device where they know the Employee ID and password. Employees and administrators must remain separate account types.
 
 ### 4.2 Administrator Portal
 
@@ -239,6 +247,7 @@ Administrators can:
 - Review ticket history.
 - View audit logs.
 - Manage administrator accounts and roles.
+- Manage employee accounts: create (single or bulk CSV import), rename, reset passwords, activate and deactivate.
 
 ---
 
@@ -262,7 +271,18 @@ Do not rely on hiding frontend controls as an authorization mechanism.
 
 Employees and administrators must remain separate account types.
 
-Employees do not have administrator passwords.
+Employees have their own passwords (same rules as administrators: Argon2id, 8 to 128 characters). Employee passwords are never shared with administrator accounts, and employee sessions never grant administrator access.
+
+Employee authentication must follow these requirements:
+
+- Argon2id password hashing, 8 to 128 characters, never plaintext.
+- Secure HTTP-only employee session cookies, separate from the administrator cookie.
+- Session expiration (8 hours), logout and revocation.
+- Login rate limiting, counted separately from administrator logins.
+- Password change requires the current password.
+- Admin reset without the current password; the reset signs the employee out everywhere.
+- Backend authorization on every employee endpoint, using the session, never a client-supplied Employee ID.
+- Audit logging for every security-sensitive employee operation.
 
 ---
 
@@ -278,7 +298,7 @@ Alembic manages database schema migrations.
 
 | Table              | Purpose                 |
 | ------------------ | ----------------------- |
-| employees          | Employee information    |
+| employees          | Employee accounts (ID, name, password hash, active flag) |
 | roles              | Administrator roles     |
 | admin_users        | Administrator accounts |
 | ticket_categories  | Ticket categories       |
@@ -288,9 +308,10 @@ Alembic manages database schema migrations.
 | ticket_history     | Ticket change history   |
 | audit_logs         | Administrator activity |
 | admin_sessions     | Administrator sessions |
+| employee_sessions  | Employee sessions       |
 | ticket_number_counters | Per-year ticket number counters |
 
-There are currently 11 application tables.
+There are currently 12 application tables.
 
 ### Important Relationships
 
@@ -303,6 +324,7 @@ There are currently 11 application tables.
 - One ticket can have multiple attachments.
 - One ticket can have multiple history records.
 - Administrator sessions belong to administrators.
+- Employee sessions belong to employees.
 
 ### Database Rules
 
@@ -456,7 +478,8 @@ Implement file-size limits, allowed file types and secure file handling.
 
 Never trust a filename or content type supplied by a client.
 
-- Employees can delete attachments they uploaded themselves, except on Closed tickets. Deletion removes the file and is recorded in `audit_logs` (`attachment_deleted`). Anyone who knows an Employee ID can delete that employee's own uploads.
+- Anyone who can reach the employee login with an Employee ID and password. Employee sessions are HTTP-only cookies.
+- Employees can delete attachments they uploaded themselves, except on Closed tickets. Deletion removes the file and is recorded in `audit_logs` (`attachment_deleted`).
 
 ---
 
@@ -483,7 +506,8 @@ Audit actions currently recorded:
 - Sign-in: `login_success`, `login_failed`, `login_rate_limited`, `logout`, `access_denied`
 - Tickets: `ticket_assigned`, `ticket_priority_changed`, `ticket_status_changed`
 - Attachments (employees and admins): `attachment_uploaded`, `attachment_deleted`
-- Employees: `employee_name_corrected`
+- Employee sign-in: `employee_login_success`, `employee_login_failed`, `employee_login_rate_limited`, `employee_logout`
+- Employee accounts: `employee_created`, `employee_imported`, `employee_name_corrected`, `employee_password_reset`, `employee_password_changed`, `employee_password_change_failed`, `employee_activated`, `employee_deactivated`
 - Categories: `category_created`, `category_updated`, `category_deactivated`, `category_reactivated`
 - Administrators: `admin_created`, `admin_updated`, `admin_deactivated`, `admin_reactivated`, `admin_password_reset`, `admin_password_changed`, `admin_password_change_failed`
 - Reports: `report_exported`
@@ -716,22 +740,40 @@ Follow this development sequence.
 
 ### Phase 3 — Employee Portal
 
-- [x] Employee identification.
-    - Name is required only on first login (unregistered ID); after that the ID alone is enough and the name is optional. A blank name uses the stored name. A different name entered for a registered ID shows the keep or update choice. Employees can correct their own stored name without authentication. Every correction is recorded in `audit_logs` (`employee_name_corrected`, with old and new names and client IP) and can be reviewed in the audit log viewer. There is no admin-side name edit; abuse is reversed with SQL until the employee login is reworked.
+- [x] Employee identification (superseded by password login below; kept for history).
+    - The ID-only identification flow with name confirmation was replaced by Employee Password Login.
 - [x] Ticket submission.    
     - Ticket numbers use the format `TKT-<year>-<6-digit number>` (for example `TKT-2026-000123`). The number restarts at 1 each year and is taken atomically from `ticket_number_counters` inside the ticket-creation transaction. The year follows the `APP_TIMEZONE` setting.
 - [x] Employee record creation.
-    - Employee record creation happens only on successful completion of Ticket creation.
+    - Superseded: employee records are no longer created on ticket submission. Administrators create employees (see Employee Password Login).
 - [x] Employee ticket listing.
 - [x] Ticket details.
     - When Phase 4 builds admin status and priority changes, history entries for them must use field_name of status and priority to show up here.
 - [x] Ticket comments.
-    - Anyone who knows an Employee ID can also post comments on that employee's tickets; the comment appears as written by that employee.
+    - Comments by an employee are written under their logged-in account only.
 - [x] Attachment upload.
     - Limits: 10 MB per file and 5 files per ticket; PNG, JPG, PDF, TXT, LOG, CSV, DOCX and XLSX only. File type is verified from the file contents. Files are stored under random names in `ATTACHMENT_DIR` (default `backend/storage/attachments`, not committed) and served only through the owner-checked download endpoint as forced downloads. No virus scanning.
-    - Anyone who knows an Employee ID can upload to and download from that employee's tickets.
+    - Employees can upload to and download from their own tickets only, after logging in.
     - Employees can delete their own attached files as needed, except when the ticket is closed.
     - Admins can download, upload and delete any attachment, even on closed tickets; admin uploads and deletes are recorded in `audit_logs`. Admin uploads are not capped, and the 5-file limit counts only the employee's own uploads.
+
+### Phase 3A — Employee Password Login (in progress)
+
+- [x] Step 1: Database.
+    - Migration `9394d6707dc6`: `employees` gains `password_hash` (nullable), `password_changed_at`, `last_login_at` and `is_active` (default true). New `employee_sessions` table mirrors `admin_sessions`.
+    - Existing employees have no password until an administrator sets one.
+- [ ] Employee accounts created by administrators (single form and CSV bulk import).
+    - Employee ID: 3 to 50 letters, digits, dots, hyphens, underscores; unique ignoring case; stored upper-case.
+    - Name required (1 to 150 characters). Password 8 to 128 characters.
+    - Bulk import: a CSV with columns `employee_id,full_name,password`. The whole file is validated first; any invalid row or duplicate rejects the import with row numbers, and nothing is saved. The file is not stored, and passwords are never logged or shown again.
+    - Each created employee is audited (`employee_created`, or one `employee_imported` record with the count for bulk import).
+- [ ] Employee login, logout and session (8 hours, revocable, HTTP-only cookie).
+- [ ] Employee password change at `/portal/account/password` (current password required; other sessions revoked).
+- [ ] Admin password reset for employees (no current password; revokes the employee's sessions).
+- [ ] Admin edit of employee name (audited as `employee_name_corrected` with old and new name).
+- [ ] Admin activate and deactivate employees (blocks login, revokes sessions, keeps tickets).
+- [ ] Remove the ID-only identification flow, the name confirmation steps and ticket-time employee creation.
+- [ ] `/admin/employees` page for administrators.
 
 ### Phase 4 — Administrator Portal
 
