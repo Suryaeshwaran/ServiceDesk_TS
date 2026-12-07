@@ -772,6 +772,12 @@ Follow this development sequence.
     - Session cookie `sd_employee_session`: HTTP-only, 8 hours, revocable. Write requests need `X-Requested-With: ServiceDesk`.
     - Login failures (unknown ID, wrong password, no password set, inactive) return the same message. Rate limited separately from admins (`employee_login_failed`).
     - The old ID-only employee endpoints remain until Step 4.
+- [x] Step 3: Admin employee management backend (`admin_employees.py`).
+    - `GET /api/admin/employees` (search by ID or name, ticket count, `has_password`; never the hash), `POST` (create), `POST /import` (CSV bulk), `PATCH /{id}` (rename, audited as `employee_name_corrected`), `POST /{id}/reset-password` (no current password; revokes the employee's sessions), `POST /{id}/deactivate` and `/activate` (deactivate revokes sessions; tickets kept).
+    - CSV import: columns `employee_id,full_name,password`; header row optional. Whole file validated first; any error saves nothing and reports row numbers. `dry_run=true` only checks. Limits: 1 MB, 1,000 rows. Duplicate IDs in the file and existing IDs are reported. Errors never echo passwords; one `employee_imported` audit record holds the count.
+    - All endpoints require the Administrator role and `X-Requested-With: ServiceDesk` on writes.
+    - `revoke_employee_sessions()` is now public in `employee_auth.py`.
+    - Frontend page `/admin/employees` is Step 6, not yet built.
 - [ ] Employee password change page at `/portal/account/password` (frontend, Step 5).
 - [ ] Admin password reset for employees (no current password; revokes the employee's sessions).
 - [ ] Admin edit of employee name (audited as `employee_name_corrected` with old and new name).

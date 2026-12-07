@@ -130,9 +130,10 @@ def _enforce_login_rate_limit(
         )
 
 
-def _revoke_sessions(
+def revoke_employee_sessions(
     db: Session, employee_pk: int, keep_token_hash: str | None = None
 ) -> int:
+    """Revoke an employee's sessions. Used by password change and admin actions."""
     statement = update(EmployeeSession).where(
         EmployeeSession.employee_id == employee_pk,
         EmployeeSession.revoked_at.is_(None),
@@ -368,7 +369,7 @@ def change_password(
 
     # Sign out every other session but keep the one making this request
     token = request.cookies.get(EMPLOYEE_SESSION_COOKIE_NAME)
-    revoked = _revoke_sessions(
+    revoked = revoke_employee_sessions(
         db,
         employee.id,
         keep_token_hash=hash_session_token(token) if token else None,

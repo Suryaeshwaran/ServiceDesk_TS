@@ -386,6 +386,48 @@ class ChangePasswordRequest(BaseModel):
     current_password: str = Field(max_length=500)
     new_password: str = Field(max_length=500)
 
+class AdminEmployeeItem(BaseModel):
+    # Never includes the password hash; only whether a password is set
+    id: int
+    employee_id: str
+    full_name: str
+    is_active: bool
+    has_password: bool
+    last_login_at: datetime | None
+    password_changed_at: datetime | None
+    created_at: datetime
+    ticket_count: int
+
+
+class AdminEmployeeCreateRequest(BaseModel):
+    employee_id: str = Field(max_length=100)
+    full_name: str = Field(max_length=300)
+    password: str = Field(max_length=500)
+
+
+class AdminEmployeeUpdateRequest(BaseModel):
+    full_name: str = Field(max_length=300)
+
+
+class AdminEmployeeResetPasswordRequest(BaseModel):
+    new_password: str = Field(max_length=500)
+
+
+class EmployeeImportRowError(BaseModel):
+    row: int
+    message: str
+
+
+class EmployeeImportResult(BaseModel):
+    # dry_run: nothing is saved, the file is only checked
+    dry_run: bool
+    # saved: True only when the rows were written to the database
+    saved: bool
+    total_rows: int
+    valid_rows: int
+    errors: list[EmployeeImportRowError]
+
+
 class DailyCount(BaseModel):
     day: date
     created: int

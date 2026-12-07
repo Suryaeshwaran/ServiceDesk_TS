@@ -11,6 +11,7 @@ from admin_audit import router as admin_audit_router
 from admin_categories import router as admin_categories_router
 from admin_admins import router as admin_admins_router
 from admin_reports import router as admin_reports_router
+from admin_employees import router as admin_employees_router
 
 app = FastAPI(title="ServiceDesk API")
 
@@ -24,6 +25,7 @@ app.include_router(admin_audit_router)
 app.include_router(admin_categories_router)
 app.include_router(admin_admins_router)
 app.include_router(admin_reports_router)
+app.include_router(admin_employees_router)
 
 
 @app.get("/")
