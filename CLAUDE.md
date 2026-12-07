@@ -759,12 +759,12 @@ Follow this development sequence.
     - Employees can delete their own attached files as needed, except when the ticket is closed.
     - Admins can download, upload and delete any attachment, even on closed tickets; admin uploads and deletes are recorded in `audit_logs`. Admin uploads are not capped, and the 5-file limit counts only the employee's own uploads.
 
-### Phase 3A — Employee Password Login (in progress)
+### Phase 3A — Employee Password Login (complete)
 
 - [x] Step 1: Database.
     - Migration `9394d6707dc6`: `employees` gains `password_hash` (nullable), `password_changed_at`, `last_login_at` and `is_active` (default true). New `employee_sessions` table mirrors `admin_sessions`.
     - Existing employees have no password until an administrator sets one.
-- [ ] Employee accounts created by administrators (single form and CSV bulk import).
+- [x] Employee accounts created by administrators (single form and CSV bulk import; see Step 3 and Step 6).
     - Employee ID: 3 to 50 letters, digits, dots, hyphens, underscores; unique ignoring case; stored upper-case.
     - Name required (1 to 150 characters). Password 8 to 128 characters.
     - Bulk import: a CSV with columns `employee_id,full_name,password`. The whole file is validated first; any invalid row or duplicate rejects the import with row numbers, and nothing is saved. The file is not stored, and passwords are never logged or shown again.
@@ -773,17 +773,15 @@ Follow this development sequence.
     - `POST /api/employee/auth/login`, `GET /me`, `POST /logout`, `POST /change-password` (current password required; other sessions revoked; 10 wrong attempts in 15 minutes locks further attempts).
     - Session cookie `sd_employee_session`: HTTP-only, 8 hours, revocable. Write requests need `X-Requested-With: ServiceDesk`.
     - Login failures (unknown ID, wrong password, no password set, inactive) return the same message. Rate limited separately from admins (`employee_login_failed`).
-    - The old ID-only employee endpoints remain until Step 4.
 - [x] Step 3: Admin employee management backend (`admin_employees.py`).
     - `GET /api/admin/employees` (search by ID or name, ticket count, `has_password`; never the hash), `POST` (create), `POST /import` (CSV bulk), `PATCH /{id}` (rename, audited as `employee_name_corrected`), `POST /{id}/reset-password` (no current password; revokes the employee's sessions), `POST /{id}/deactivate` and `/activate` (deactivate revokes sessions; tickets kept).
     - CSV import: columns `employee_id,full_name,password`; header row optional. Whole file validated first; any error saves nothing and reports row numbers. `dry_run=true` only checks. Limits: 1 MB, 1,000 rows. Duplicate IDs in the file and existing IDs are reported. Errors never echo passwords; one `employee_imported` audit record holds the count.
     - All endpoints require the Administrator role and `X-Requested-With: ServiceDesk` on writes.
     - `revoke_employee_sessions()` is now public in `employee_auth.py`.
-    - Frontend page `/admin/employees` is Step 6, not yet built.
-- [x] Step 5: Employee password change page at `/portal/account/password` (done with the employee frontend; see below).
-- [ ] Admin password reset for employees (no current password; revokes the employee's sessions).
-- [ ] Admin edit of employee name (audited as `employee_name_corrected` with old and new name).
-- [ ] Admin activate and deactivate employees (blocks login, revokes sessions, keeps tickets).
+    - Frontend page `/admin/employees` is Step 6.
+- [x] Admin password reset for employees (no current password; revokes the employee's sessions). See Step 3.
+- [x] Admin edit of employee name (audited as `employee_name_corrected` with old and new name). See Step 3.
+- [x] Admin activate and deactivate employees (blocks login, revokes sessions, keeps tickets). See Step 3.
 - [x] Step 4: Employee portal backend uses the session (`employee_portal.py`).
     - Every `/api/employee` ticket route now takes the employee from `get_current_employee` (session cookie). The `X-Employee-ID` header is no longer read, so a client cannot choose whose tickets to see.
     - Removed: `POST /identify`, `POST /correct-name`, and the name-confirmation logic.
@@ -798,7 +796,10 @@ Follow this development sequence.
 - [x] Step 6: `/admin/employees` admin page.
     - Search by Employee ID or name; add one employee; CSV import with a check step (nothing saved) and a save step, enabled only when the check has no errors; rename; reset password (no current password needed); activate and deactivate.
     - Added `api/adminEmployees.ts`, `pages/AdminEmployeesPage.tsx` and `.css`, a nav link "Employees" in `AdminLayout`, and the route `/admin/employees`.
-- [ ] Step 7: Audit viewer filters, backend README, and final Phase 3A checklist tick-off.
+- [x] Step 7: Audit viewer and documentation.
+    - The audit viewer needs no code change: its action and entity filters are read from the database, so the employee actions appear automatically. Every action in the list above is written by the code.
+    - `backend/README.md` written: setup, run, configuration, account and sign-in rules, CSV import, CSRF, command-line tools, migrations, audit and file map.
+    - Phase 3A is complete. Automated tests are still open under Phase 6.
 
 ### Phase 4 — Administrator Portal
 
