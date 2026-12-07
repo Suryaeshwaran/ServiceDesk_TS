@@ -360,7 +360,8 @@ export default function AdminEmployeesPage() {
                             aria-label="Full name"
                             value={editName}
                             maxLength={150}
-                            onChange={(ev) => setEditName(ev.target.value)}
+                            autoCapitalize="characters"
+                            onChange={(ev) => setEditName(ev.target.value.toUpperCase())}
                             disabled={rowBusy}
                           />
                         ) : (
@@ -496,7 +497,9 @@ export default function AdminEmployeesPage() {
             value={search}
             maxLength={100}
             autoComplete="off"
-            onChange={(ev) => setSearch(ev.target.value)}
+            autoCapitalize="characters"
+            spellCheck={false}
+            onChange={(ev) => setSearch(ev.target.value.toUpperCase())}
             disabled={loading}
           />
         </label>
@@ -525,7 +528,9 @@ export default function AdminEmployeesPage() {
               value={newId}
               maxLength={50}
               autoComplete="off"
-              onChange={(ev) => setNewId(ev.target.value)}
+              autoCapitalize="characters"
+              spellCheck={false}
+              onChange={(ev) => setNewId(ev.target.value.toUpperCase())}
               disabled={adding}
             />
           </label>
@@ -535,7 +540,8 @@ export default function AdminEmployeesPage() {
               value={newName}
               maxLength={150}
               autoComplete="off"
-              onChange={(ev) => setNewName(ev.target.value)}
+              autoCapitalize="characters"
+              onChange={(ev) => setNewName(ev.target.value.toUpperCase())}
               disabled={adding}
             />
           </label>
