@@ -14,6 +14,7 @@ import AdminTicketDetailPage from './pages/AdminTicketDetailPage'
 import AdminAuditPage from './pages/AdminAuditPage'
 import AdminCategoriesPage from './pages/AdminCategoriesPage'
 import AdminAccountsPage from './pages/AdminAccountsPage'
+import AdminEmployeesPage from './pages/AdminEmployeesPage'
 import AdminChangePasswordPage from './pages/AdminChangePasswordPage'
 import AdminReportsPage from './pages/AdminReportsPage'
 
@@ -39,6 +40,7 @@ function App() {
           <Route path="/admin/categories" element={<AdminCategoriesPage />} />
           <Route path="/admin/audit" element={<AdminAuditPage />} />
           <Route path="/admin/admins" element={<AdminAccountsPage />} />
+          <Route path="/admin/employees" element={<AdminEmployeesPage />} />
           <Route path="/admin/account/password" element={<AdminChangePasswordPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
         </Route>

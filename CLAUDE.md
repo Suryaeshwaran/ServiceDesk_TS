@@ -795,8 +795,10 @@ Follow this development sequence.
     - `sessionStorage` identity (`employeeIdentity.ts`) is removed. Ticket, comment and attachment calls send no employee ID; they rely on the session cookie.
     - `/portal/account/password`: change password (current password required; other sessions are signed out).
     - Removed `EmployeeIdentifyPage.tsx` and `employeeIdentity.ts`. Added `EmployeeLoginPage.tsx`, `EmployeeChangePasswordPage.tsx`, `EmployeeLayout.tsx`, `api/employeeAuth.ts`, `employeeContext.ts`.
-- [ ] Step 6: `/admin/employees` admin page (create, bulk import, rename, password reset, activate/deactivate).
-- [ ] `/admin/employees` page for administrators.
+- [x] Step 6: `/admin/employees` admin page.
+    - Search by Employee ID or name; add one employee; CSV import with a check step (nothing saved) and a save step, enabled only when the check has no errors; rename; reset password (no current password needed); activate and deactivate.
+    - Added `api/adminEmployees.ts`, `pages/AdminEmployeesPage.tsx` and `.css`, a nav link "Employees" in `AdminLayout`, and the route `/admin/employees`.
+- [ ] Step 7: Audit viewer filters, backend README, and final Phase 3A checklist tick-off.
 
 ### Phase 4 — Administrator Portal
 

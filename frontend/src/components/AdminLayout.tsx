@@ -67,6 +67,7 @@ export default function AdminLayout() {
           <NavLink to="/admin/reports">Reports</NavLink>
           <NavLink to="/admin/categories">Categories</NavLink>
           <NavLink to="/admin/admins">Admins</NavLink>
+          <NavLink to="/admin/employees">Employees</NavLink>
           <NavLink to="/admin/audit">Audit Logs</NavLink>
         </nav>
         <div className="admin-layout__user">

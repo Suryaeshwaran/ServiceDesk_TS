@@ -236,3 +236,28 @@ export interface TicketExportCount {
   date_from: string
   date_to: string
 }
+
+export interface AdminEmployeeItem {
+  id: number
+  employee_id: string
+  full_name: string
+  is_active: boolean
+  has_password: boolean
+  last_login_at: string | null
+  password_changed_at: string | null
+  created_at: string
+  ticket_count: number
+}
+
+export interface EmployeeImportRowError {
+  row: number
+  message: string
+}
+
+export interface EmployeeImportResult {
+  dry_run: boolean
+  saved: boolean
+  total_rows: number
+  valid_rows: number
+  errors: EmployeeImportRowError[]
+}

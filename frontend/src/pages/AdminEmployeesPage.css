@@ -1,0 +1,39 @@
+.admin-employees__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 16px 0;
+}
+
+.admin-employees__section {
+  margin: 24px 0;
+}
+
+.admin-employees__section h2 {
+  font-size: 1.1rem;
+  margin: 0 0 8px;
+}
+
+.admin-employees__import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-employees__import button {
+  padding: 7px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.admin-employees__preview {
+  margin-top: 12px;
+}
+
+.admin-employees__errors {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: #b00020;
+}
