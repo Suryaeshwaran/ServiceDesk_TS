@@ -68,6 +68,25 @@ class EmployeeCorrectNameRequest(BaseModel):
     full_name: EmployeeNameStr
 
 
+class EmployeeLoginRequest(BaseModel):
+    employee_id: EmployeeIdStr
+    # Upper bound stops absurdly long inputs from reaching the hasher
+    password: str = Field(min_length=1, max_length=128)
+
+
+class EmployeeChangePasswordRequest(BaseModel):
+    current_password: str = Field(max_length=500)
+    new_password: str = Field(max_length=500)
+
+
+class EmployeeMePublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    employee_id: str
+    full_name: str
+    last_login_at: datetime | None
+
+
 class EmployeePublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

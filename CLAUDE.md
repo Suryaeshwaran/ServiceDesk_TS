@@ -767,8 +767,12 @@ Follow this development sequence.
     - Name required (1 to 150 characters). Password 8 to 128 characters.
     - Bulk import: a CSV with columns `employee_id,full_name,password`. The whole file is validated first; any invalid row or duplicate rejects the import with row numbers, and nothing is saved. The file is not stored, and passwords are never logged or shown again.
     - Each created employee is audited (`employee_created`, or one `employee_imported` record with the count for bulk import).
-- [ ] Employee login, logout and session (8 hours, revocable, HTTP-only cookie).
-- [ ] Employee password change at `/portal/account/password` (current password required; other sessions revoked).
+- [x] Step 2: Employee login backend (`employee_auth.py`).
+    - `POST /api/employee/auth/login`, `GET /me`, `POST /logout`, `POST /change-password` (current password required; other sessions revoked; 10 wrong attempts in 15 minutes locks further attempts).
+    - Session cookie `sd_employee_session`: HTTP-only, 8 hours, revocable. Write requests need `X-Requested-With: ServiceDesk`.
+    - Login failures (unknown ID, wrong password, no password set, inactive) return the same message. Rate limited separately from admins (`employee_login_failed`).
+    - The old ID-only employee endpoints remain until Step 4.
+- [ ] Employee password change page at `/portal/account/password` (frontend, Step 5).
 - [ ] Admin password reset for employees (no current password; revokes the employee's sessions).
 - [ ] Admin edit of employee name (audited as `employee_name_corrected` with old and new name).
 - [ ] Admin activate and deactivate employees (blocks login, revokes sessions, keeps tickets).

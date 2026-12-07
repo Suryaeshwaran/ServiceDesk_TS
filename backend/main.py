@@ -2,6 +2,7 @@ from sqlalchemy import text
 from database import engine
 from fastapi import FastAPI
 from admin_auth import router as admin_auth_router
+from employee_auth import router as employee_auth_router
 from employee_portal import router as employee_portal_router
 from admin_tickets import router as admin_tickets_router
 from admin_ticket_content import router as admin_ticket_content_router
@@ -14,6 +15,7 @@ from admin_reports import router as admin_reports_router
 app = FastAPI(title="ServiceDesk API")
 
 app.include_router(admin_auth_router)
+app.include_router(employee_auth_router)
 app.include_router(employee_portal_router)
 app.include_router(admin_ticket_content_router)
 app.include_router(admin_tickets_router)
