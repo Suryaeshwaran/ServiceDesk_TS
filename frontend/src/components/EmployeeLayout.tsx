@@ -1,10 +1,32 @@
+import { LogOut } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { getCurrentEmployee, logoutEmployee } from '../api/employeeAuth'
 import { ApiError } from '../api/client'
 import { EmployeeContext, type EmployeeOutletContext } from '../employeeContext'
 import type { EmployeeMe } from '../types/employee'
-import './EmployeeLayout.css'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import ErrorState from './ErrorState'
+import LoadingState from './LoadingState'
+import ProductName from './ProductName'
+import ThemeToggle from './ThemeToggle'
+
+const NAV_ITEMS = [
+  { to: '/portal', label: 'Home', end: true },
+  { to: '/portal/new', label: 'New ticket' },
+  { to: '/portal/tickets', label: 'My tickets' },
+  { to: '/portal/account/password', label: 'Change password' },
+]
+
+function navClass({ isActive }: { isActive: boolean }) {
+  return cn(
+    'rounded-md px-2 py-1.5 text-sm font-medium whitespace-nowrap sm:px-3',
+    isActive
+      ? 'bg-primary/10 text-foreground'
+      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+  )
+}
 
 // Loads the employee session once. Anything under this layout needs a logged-in
 // employee; without one the browser goes back to the login page.
@@ -49,38 +71,49 @@ export default function EmployeeLayout() {
 
   if (error) {
     return (
-      <p className="employee-layout__error" role="alert">
-        {error}
-      </p>
+      <div className="p-4">
+        <ErrorState message={error} />
+      </div>
     )
   }
   if (!employee) {
-    return <p className="employee-layout__loading">Loading...</p>
+    return (
+      <div className="p-4">
+        <LoadingState />
+      </div>
+    )
   }
 
   const context: EmployeeOutletContext = { employee, sessionExpired }
 
   return (
     <EmployeeContext.Provider value={context}>
-      <div className="employee-layout">
-        <header className="employee-layout__header">
-          <strong className="employee-layout__brand">IT Support</strong>
-          <nav className="employee-layout__nav">
-            <Link to="/portal">Home</Link>
-            <Link to="/portal/tickets">My tickets</Link>
-            <Link to="/portal/new">Raise a ticket</Link>
-          </nav>
-          <div className="employee-layout__user">
-            <span>
-              {employee.full_name} ({employee.employee_id})
-            </span>
-            <Link to="/portal/account/password">Change password</Link>
-            <button type="button" onClick={handleLogout}>
-              Log out
-            </button>
+      <div className="flex min-h-svh flex-col">
+        <header className="border-b bg-card">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2">
+            <ProductName className="text-lg" />
+
+            <div className="ml-auto flex items-center gap-2 lg:order-last">
+              <span className="text-sm font-medium whitespace-nowrap" title={employee.full_name}>
+                {employee.employee_id}
+              </span>
+              <ThemeToggle />
+              <Button variant="outline" size="sm" onClick={handleLogout} aria-label="Log out">
+                <LogOut aria-hidden="true" />
+                <span className="hidden sm:inline">Log out</span>
+              </Button>
+            </div>
+
+            <nav aria-label="Employee" className="flex w-full flex-wrap gap-1 lg:w-auto">
+              {NAV_ITEMS.map(({ to, label, end }) => (
+                <NavLink key={to} to={to} end={end} className={navClass}>
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
           </div>
         </header>
-        <main className="employee-layout__main">
+        <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 py-6">
           <Outlet />
         </main>
       </div>

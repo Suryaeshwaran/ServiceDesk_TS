@@ -155,3 +155,14 @@
     @apply text-primary underline;
   }
 }
+
+/* Temporary: heading sizes for unconverted admin pages. Remove in Step 5. */
+@layer base {
+  [data-shell='admin'] h1 {
+    @apply mt-0 mb-4 text-2xl font-semibold;
+  }
+
+  [data-shell='admin'] h2 {
+    @apply mt-6 mb-2 text-lg font-semibold;
+  }
+}

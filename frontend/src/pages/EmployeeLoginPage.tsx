@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { loginEmployee } from '../api/employeeAuth'
-import BrandTitle from '../components/BrandTitle'
+import BrandLogo from '../components/BrandLogo'
+import ProductName from '../components/ProductName'
+import ThemeToggle from '../components/ThemeToggle'
 import './EmployeeIdentifyPage.css'
 
 export default function EmployeeLoginPage() {
@@ -34,7 +36,9 @@ export default function EmployeeLoginPage() {
 
   return (
     <main className="employee-identify">
-      <BrandTitle />
+      <ThemeToggle className="fixed top-4 right-4" />
+      <BrandLogo className="mb-4 w-56" />
+      <ProductName icon={false} className="mb-8 text-3xl font-bold" />
       <form className="employee-identify__card" onSubmit={handleSubmit}>
         <h1>IT Support</h1>
         <p>Sign in to raise or view IT support tickets.</p>

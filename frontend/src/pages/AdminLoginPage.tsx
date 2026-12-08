@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, login } from '../api/adminAuth'
-import BrandTitle from '../components/BrandTitle'
+import BrandLogo from '../components/BrandLogo'
+import ProductName from '../components/ProductName'
+import ThemeToggle from '../components/ThemeToggle'
 import './AdminLoginPage.css'
 
 export default function AdminLoginPage() {
@@ -32,7 +34,9 @@ export default function AdminLoginPage() {
 
   return (
     <main className="admin-login">
-      <BrandTitle />
+      <ThemeToggle className="fixed top-4 right-4" />
+      <BrandLogo className="mb-4 w-56" />
+      <ProductName icon={false} className="mb-8 text-3xl font-bold" />
       <form className="admin-login__card" onSubmit={handleSubmit}>
         <h1>Administrator Login</h1>
 
