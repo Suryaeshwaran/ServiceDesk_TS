@@ -2,10 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { loginEmployee } from '../api/employeeAuth'
-import BrandLogo from '../components/BrandLogo'
-import ProductName from '../components/ProductName'
-import ThemeToggle from '../components/ThemeToggle'
-import './EmployeeIdentifyPage.css'
+import ErrorState from '@/components/ErrorState'
+import LoginShell from '@/components/LoginShell'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 export default function EmployeeLoginPage() {
   const navigate = useNavigate()
@@ -35,52 +36,49 @@ export default function EmployeeLoginPage() {
   }
 
   return (
-    <main className="employee-identify">
-      <ThemeToggle className="fixed top-4 right-4" />
-      <BrandLogo className="mb-4 w-56" />
-      <ProductName icon={false} className="mb-8 text-3xl font-bold" />
-      <form className="employee-identify__card" onSubmit={handleSubmit}>
-        <h1>IT Support</h1>
-        <p>Sign in to raise or view IT support tickets.</p>
+    <LoginShell
+      title="IT Support"
+      description="Sign in to raise or view IT support tickets."
+    >
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <div className="space-y-2">
+          <Label htmlFor="employee-id">Employee ID</Label>
+          <Input
+            id="employee-id"
+            className="h-10 uppercase placeholder:normal-case"
+            type="text"
+            placeholder="e.g. WTL-999"
+            autoComplete="username"
+            autoCapitalize="characters"
+            spellCheck={false}
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+            required
+            maxLength={50}
+            disabled={loading}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="employee-password">Password</Label>
+          <Input
+            id="employee-password"
+            className="h-10"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            maxLength={128}
+            disabled={loading}
+          />
+        </div>
 
-        <label htmlFor="employee-id">Employee ID</label>
-        <input
-          id="employee-id"
-          className="employee-identify__caps"
-          type="text"
-          placeholder="e.g. WTL-999"
-          autoComplete="username"
-          autoCapitalize="characters"
-          spellCheck={false}
-          value={employeeId}
-          onChange={(e) => setEmployeeId(e.target.value)}
-          required
-          maxLength={50}
-          disabled={loading}
-        />
+        {error && <ErrorState message={error} />}
 
-        <label htmlFor="employee-password">Password</label>
-        <input
-          id="employee-password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          maxLength={128}
-          disabled={loading}
-        />
-
-        {error && (
-          <p className="employee-identify__error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <button type="submit" disabled={loading}>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading ? 'Signing in...' : 'Sign in'}
-        </button>
+        </Button>
       </form>
-    </main>
+    </LoginShell>
   )
 }

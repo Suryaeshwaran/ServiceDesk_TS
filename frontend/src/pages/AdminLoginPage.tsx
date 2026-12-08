@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, login } from '../api/adminAuth'
-import BrandLogo from '../components/BrandLogo'
-import ProductName from '../components/ProductName'
-import ThemeToggle from '../components/ThemeToggle'
-import './AdminLoginPage.css'
+import ErrorState from '@/components/ErrorState'
+import LoginShell from '@/components/LoginShell'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 export default function AdminLoginPage() {
   const navigate = useNavigate()
@@ -33,45 +34,41 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="admin-login">
-      <ThemeToggle className="fixed top-4 right-4" />
-      <BrandLogo className="mb-4 w-56" />
-      <ProductName icon={false} className="mb-8 text-3xl font-bold" />
-      <form className="admin-login__card" onSubmit={handleSubmit}>
-        <h1>Administrator Login</h1>
+    <LoginShell title="Administrator Login">
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <div className="space-y-2">
+          <Label htmlFor="admin-id">Administrator ID</Label>
+          <Input
+            id="admin-id"
+            className="h-10"
+            type="text"
+            autoComplete="username"
+            value={adminId}
+            onChange={(e) => setAdminId(e.target.value)}
+            required
+            disabled={loading}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="admin-password">Password</Label>
+          <Input
+            id="admin-password"
+            className="h-10"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={loading}
+          />
+        </div>
 
-        <label htmlFor="admin-id">Administrator ID</label>
-        <input
-          id="admin-id"
-          type="text"
-          autoComplete="username"
-          value={adminId}
-          onChange={(e) => setAdminId(e.target.value)}
-          required
-          disabled={loading}
-        />
+        {error && <ErrorState message={error} />}
 
-        <label htmlFor="admin-password">Password</label>
-        <input
-          id="admin-password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          disabled={loading}
-        />
-
-        {error && (
-          <p className="admin-login__error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <button type="submit" disabled={loading}>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading ? 'Signing in...' : 'Sign in'}
-        </button>
+        </Button>
       </form>
-    </main>
+    </LoginShell>
   )
 }

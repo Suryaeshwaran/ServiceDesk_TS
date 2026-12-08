@@ -36,7 +36,17 @@ The application allows employees to raise IT support tickets and IT administrato
 - TypeScript
 - Vite
 - HTML5
-- CSS
+- Tailwind CSS v4 (`@tailwindcss/vite`)
+- shadcn/ui components (Radix), Lucide icons, Sonner toasts
+- Inter font, bundled through npm (no external font service)
+
+UI rules:
+
+- Light and dark mode are both supported. Colours are tokens in `src/index.css`, each with a value for both themes; do not hard-code colours.
+- Palette: white base with orange as the brand colour; red for Critical and errors, green for Resolved and success, amber for High and Pending, slate for neutrals and Low and Medium priority.
+- Status and priority always show a text label, never colour alone.
+- The product name is "Service Desk". The logo appears on the two login screens only.
+- Pages are being converted from per-page CSS to Tailwind one at a time. New work uses Tailwind and shadcn.
 
 ### Backend
 
@@ -111,24 +121,28 @@ serviceDesk_TS/
 ├── database/                        reserved; currently empty
 │
 ├── frontend/
-│   ├── public/                      favicon.svg, icons.svg
+│   ├── public/                      favicon.png, icons.svg
 │   ├── src/
-│   │   ├── api/                     client.ts (fetch helper), adminAuth.ts, adminPortal.ts, employeeAuth.ts, employeePortal.ts
+│   │   ├── api/                     client.ts (fetch helper), adminAuth.ts, adminEmployees.ts, adminPortal.ts, employeeAuth.ts, employeePortal.ts
 │   │   ├── components/              reusable parts (see below)
-│   │   ├── pages/                   one file per page, with its CSS (see below)
+│   │   │   └── ui/                  shadcn components (added with the shadcn CLI)
+│   │   ├── lib/                     utils.ts (class name helper)
+│   │   ├── pages/                   one file per page (CSS files only until converted)
 │   │   ├── types/                   admin.ts, employee.ts, ticket.ts
-│   │   ├── assets/                  unused Vite template images
+│   │   ├── assets/                  logo images (light and dark)
 │   │   ├── App.tsx                  routes
-│   │   ├── App.css                  unused Vite template styles
 │   │   ├── adminContext.ts          admin session context and useAdmin hook
 │   │   ├── employeeContext.ts       employee session context and useEmployee hook
 │   │   ├── dayUtils.ts              date helpers
 │   │   ├── format.ts                date, file size and duration formatting
 │   │   ├── reportDates.ts           report date range presets
 │   │   ├── ticketOptions.ts         status and priority lists
-│   │   ├── index.css                global styles
+│   │   ├── ThemeProvider.tsx        light and dark mode
+│   │   ├── themeContext.ts          theme context and useTheme hook
+│   │   ├── index.css                Tailwind setup and colour tokens
 │   │   └── main.tsx
-│   ├── index.html
+│   ├── index.html                   sets the theme before React loads
+│   ├── components.json              shadcn settings
 │   ├── vite.config.ts               dev server proxy: /api → http://127.0.0.1:8000
 │   ├── package.json
 │   ├── package-lock.json
@@ -145,12 +159,14 @@ serviceDesk_TS/
 
 Frontend components (`frontend/src/components/`):
 
-- `AdminLayout` — admin shell: session check, header navigation, log out.
+- `AdminLayout` — admin shell: session check, sidebar (slide-out menu on small screens), top bar, log out.
 - `EmployeeLayout` — employee shell: loads the employee session, navigation, change password, log out. Redirects to `/` when there is no session.
 - `AdminTicketControls`, `AdminTicketComments`, `AdminTicketAttachments` — parts of the admin ticket page.
 - `TicketComments`, `TicketAttachments` — parts of the employee ticket page.
 - `DashboardStatistics`, `DailyChart`, `BarList` — dashboard statistics (plain SVG and CSS, no chart library).
-- `BrandTitle` — application brand title.
+- `LoginShell` — shared frame of the two login screens.
+- `ProductName`, `BrandLogo`, `ThemeToggle` — product name, logo and theme switch.
+- `StatusBadge`, `PriorityBadge`, `PageHeader`, `EmptyState`, `LoadingState`, `ErrorState` — shared UI parts.
 
 Application routes:
 
