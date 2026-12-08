@@ -30,7 +30,7 @@
 }
 
 .admin-reports__presets button[aria-pressed='true'] {
-  border-color: var(--accent, #aa3bff);
+  border-color: var(--primary);
   font-weight: 600;
 }
 

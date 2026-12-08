@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import ThemeToggle from './components/ThemeToggle'
 import AdminLayout from './components/AdminLayout'
 import EmployeeLayout from './components/EmployeeLayout'
 import AdminDashboardPage from './pages/AdminDashboardPage'
@@ -21,6 +22,8 @@ import AdminReportsPage from './pages/AdminReportsPage'
 function App() {
   return (
     <BrowserRouter>
+      {/* Temporary position: moves into the layouts in Step 3 */}
+      <ThemeToggle className="fixed right-4 bottom-4 z-50" />
       <Routes>
         <Route path="/" element={<EmployeeLoginPage />} />
 

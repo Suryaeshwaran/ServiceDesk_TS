@@ -35,5 +35,5 @@ a.admin-dashboard__card {
 }
 
 a.admin-dashboard__card:hover {
-  border-color: var(--accent, #aa3bff);
+  border-color: var(--primary);
 }

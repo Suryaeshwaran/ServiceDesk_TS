@@ -31,7 +31,7 @@
 
 .admin-layout__nav a.active {
   color: var(--text-h, #111);
-  border-bottom-color: var(--accent, #aa3bff);
+  border-bottom-color: var(--primary);
 }
 
 .admin-layout__user {

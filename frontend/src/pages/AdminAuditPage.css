@@ -70,7 +70,7 @@
 
 .admin-audit__details summary {
   cursor: pointer;
-  color: var(--accent, #1a56db);
+  color: var(--primary);
 }
 
 .admin-audit__details pre {

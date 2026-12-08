@@ -23,7 +23,7 @@
 }
 
 .dash-stats__periods button[aria-pressed='true'] {
-  border-color: var(--accent, #aa3bff);
+  border-color: var(--primary);
   font-weight: 600;
 }
 
@@ -58,7 +58,7 @@
 }
 
 .dash-stats__swatch--created {
-  background: var(--accent, #aa3bff);
+  background: var(--primary);
 }
 
 .dash-stats__swatch--resolved {
@@ -79,7 +79,7 @@
 
 .dash-stats__table summary {
   cursor: pointer;
-  color: var(--accent, #1a56db);
+  color: var(--primary);
   font-size: 0.9rem;
 }
 
@@ -124,7 +124,7 @@
 }
 
 .daily-chart__bar--created {
-  fill: var(--accent, #aa3bff);
+  fill: var(--primary);
 }
 
 .daily-chart__bar--resolved {
@@ -168,7 +168,7 @@
 .bar-list__fill {
   display: block;
   height: 100%;
-  background: var(--accent, #aa3bff);
+  background: var(--primary);
 }
 
 .bar-list__value {
