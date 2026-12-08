@@ -1,3 +1,4 @@
+import { CircleCheck } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -9,7 +10,23 @@ import {
   type Priority,
   type TicketCreated,
 } from '../types/ticket'
-import './NewTicketPage.css'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import PageHeader from '@/components/PageHeader'
+import PriorityBadge from '@/components/PriorityBadge'
+import StatusBadge from '@/components/StatusBadge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 
 export default function NewTicketPage() {
   const { employee, sessionExpired } = useEmployee()
@@ -88,114 +105,139 @@ export default function NewTicketPage() {
 
   if (created) {
     return (
-      <main className="new-ticket">
-        <div className="new-ticket__card">
-          <h1>Ticket submitted</h1>
+      <Card className="mx-auto w-full max-w-xl">
+        <CardContent className="flex flex-col items-center gap-4 text-center">
+          <CircleCheck aria-hidden="true" className="size-12 text-success" />
+          <h1 className="text-2xl font-semibold">Ticket submitted</h1>
           <p>
-            Your ticket number is <strong>{created.ticket_number}</strong>.
-            Please keep it for reference.
+            Your ticket number is{' '}
+            <strong className="whitespace-nowrap">{created.ticket_number}</strong>. Please keep it
+            for reference.
           </p>
-          <p>
-            Status: {created.status} &middot; Priority: {created.priority}
-          </p>
-          <button type="button" onClick={resetForm}>
-            Submit another ticket
-          </button>
-          <Link to="/portal/tickets">View my tickets</Link>
-          <Link to="/portal">Back to portal</Link>
-        </div>
-      </main>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+            <span className="flex items-center gap-2">
+              Status: <StatusBadge status={created.status} />
+            </span>
+            <span className="flex items-center gap-2">
+              Priority: <PriorityBadge priority={created.priority} />
+            </span>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button type="button" onClick={resetForm}>
+              Submit another ticket
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/portal/tickets">View my tickets</Link>
+            </Button>
+            <Button variant="ghost" asChild>
+              <Link to="/portal">Back to portal</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     )
   }
 
   let categoryField
   if (categoriesLoading) {
-    categoryField = <p>Loading categories...</p>
+    categoryField = <LoadingState label="Loading categories..." rows={1} />
   } else if (categoriesError) {
-    categoryField = (
-      <p className="new-ticket__error" role="alert">
-        {categoriesError}
-      </p>
-    )
+    categoryField = <ErrorState message={categoriesError} />
   } else if (categories.length === 0) {
-    categoryField = <p>No categories are available. Please contact IT.</p>
+    categoryField = (
+      <p className="text-sm text-muted-foreground">No categories are available. Please contact IT.</p>
+    )
   } else {
     categoryField = (
-      <select
-        id="ticket-category"
-        value={categoryId}
-        onChange={(e) => setCategoryId(e.target.value)}
-        required
-        disabled={submitting}
-      >
-        <option value="">Select a category</option>
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+      <Select value={categoryId} onValueChange={setCategoryId} required disabled={submitting}>
+        <SelectTrigger id="ticket-category" className="w-full">
+          <SelectValue placeholder="Select a category" />
+        </SelectTrigger>
+        <SelectContent>
+          {categories.map((c) => (
+            <SelectItem key={c.id} value={String(c.id)}>
+              {c.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     )
   }
 
   return (
-    <main className="new-ticket">
-      <form className="new-ticket__card" onSubmit={handleSubmit}>
-        <h1>Raise a ticket</h1>
-        <p>
-          Submitting as {employee.full_name} ({employee.employee_id})
-        </p>
+    <div className="mx-auto w-full max-w-xl text-left">
+      <PageHeader
+        title="Raise a ticket"
+        description={`Submitting as ${employee.full_name} (${employee.employee_id})`}
+      />
+      <Card>
+        <CardContent>
+          <form className="space-y-4" onSubmit={handleSubmit}>
+            <div className="space-y-2">
+              <Label htmlFor="ticket-category">Category</Label>
+              {categoryField}
+            </div>
 
-        <label htmlFor="ticket-category">Category</label>
-        {categoryField}
+            <div className="space-y-2">
+              <Label htmlFor="ticket-subject">Subject</Label>
+              <Input
+                id="ticket-subject"
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                required
+                maxLength={200}
+                disabled={submitting}
+              />
+            </div>
 
-        <label htmlFor="ticket-subject">Subject</label>
-        <input
-          id="ticket-subject"
-          type="text"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          required
-          maxLength={200}
-          disabled={submitting}
-        />
+            <div className="space-y-2">
+              <Label htmlFor="ticket-description">Description</Label>
+              <Textarea
+                id="ticket-description"
+                className="min-h-36"
+                rows={6}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                required
+                maxLength={5000}
+                disabled={submitting}
+              />
+            </div>
 
-        <label htmlFor="ticket-description">Description</label>
-        <textarea
-          id="ticket-description"
-          rows={6}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          required
-          maxLength={5000}
-          disabled={submitting}
-        />
+            <div className="space-y-2">
+              <Label htmlFor="ticket-priority">Suggested priority</Label>
+              <Select
+                value={priority}
+                onValueChange={(value) => setPriority(value as Priority)}
+                disabled={submitting}
+              >
+                <SelectTrigger id="ticket-priority" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRIORITIES.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {p}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-        <label htmlFor="ticket-priority">Suggested priority</label>
-        <select
-          id="ticket-priority"
-          value={priority}
-          onChange={(e) => setPriority(e.target.value as Priority)}
-          disabled={submitting}
-        >
-          {PRIORITIES.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
+            {error && <ErrorState message={error} />}
 
-        {error && (
-          <p className="new-ticket__error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <button type="submit" disabled={submitting || categoryId === ''}>
-          {submitting ? 'Submitting...' : 'Submit ticket'}
-        </button>
-        <Link to="/portal">Cancel</Link>
-      </form>
-    </main>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" asChild>
+                <Link to="/portal">Cancel</Link>
+              </Button>
+              <Button type="submit" disabled={submitting || categoryId === ''}>
+                {submitting ? 'Submitting...' : 'Submit ticket'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
