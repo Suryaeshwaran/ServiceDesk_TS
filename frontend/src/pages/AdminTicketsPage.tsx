@@ -6,7 +6,24 @@ import { ApiError } from '../api/client'
 import { formatDateTime } from '../format'
 import { PRIORITIES, STATUSES } from '../ticketOptions'
 import type { AdminLookups, AdminTicketPage } from '../types/admin'
-import './AdminTicketsPage.css'
+import EmptyState from '@/components/EmptyState'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import NativeSelect from '@/components/NativeSelect'
+import PageHeader from '@/components/PageHeader'
+import PriorityBadge from '@/components/PriorityBadge'
+import StatusBadge from '@/components/StatusBadge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 interface Result {
   query: string
@@ -101,72 +118,113 @@ export default function AdminTicketsPage() {
 
     if (page.items.length === 0) {
       return page.total === 0 ? (
-        <p>No tickets match these filters.</p>
+        <EmptyState title="No tickets match these filters." />
       ) : (
-        <p>
-          There are no tickets on this page.{' '}
-          <button type="button" onClick={() => updateParams({ page: '' })}>
-            Go to the first page
-          </button>
-        </p>
+        <EmptyState
+          title="There are no tickets on this page."
+          action={
+            <Button type="button" variant="outline" onClick={() => updateParams({ page: '' })}>
+              Go to the first page
+            </Button>
+          }
+        />
       )
     }
 
     return (
       <>
-        <p className="admin-tickets__summary">
+        <p className="mb-2 text-sm text-muted-foreground">
           Showing {from}&ndash;{to} of {page.total} tickets
         </p>
 
-        <div
-          className={`admin-tickets__table-wrap${loading ? ' is-loading' : ''}`}
-        >
-          <table className="admin-tickets__table">
-            <thead>
-              <tr>
-                <th>Ticket</th>
-                <th>Subject</th>
-                <th>Employee</th>
-                <th>Category</th>
-                <th>Status</th>
-                <th>Priority</th>
-                <th>Assigned to</th>
-                <th>Raised</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((t) => (
-                <tr key={t.ticket_number}>
-                  <td>
-                    <Link
-                      to={`/admin/tickets/${t.ticket_number}`}
-                      state={{ listQuery: query }}
-                    >
-                      {t.ticket_number}
-                    </Link>
-                  </td>
-                  <td className="admin-tickets__subject">{t.subject}</td>
-                  <td>
+        <div className={cn('transition-opacity', loading && 'opacity-50')}>
+          {/* Cards below 1280px, so nothing scrolls sideways */}
+          <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
+            {page.items.map((t) => (
+              <li key={t.ticket_number} className="min-w-0">
+                <Link
+                  to={`/admin/tickets/${t.ticket_number}`}
+                  state={{ listQuery: query }}
+                  className="block h-full space-y-2 rounded-xl border bg-card p-4 hover:border-primary"
+                >
+                  <span className="block text-sm font-medium text-primary">{t.ticket_number}</span>
+                  <span className="block font-medium break-words">{t.subject}</span>
+                  <span className="flex flex-wrap gap-2">
+                    <StatusBadge status={t.status} />
+                    <PriorityBadge priority={t.priority} />
+                  </span>
+                  <span className="block text-sm break-words text-muted-foreground">
                     {t.employee_id} &middot; {t.employee_name}
-                  </td>
-                  <td>{t.category_name}</td>
-                  <td>{t.status}</td>
-                  <td>{t.priority}</td>
-                  <td>
-                    {t.assigned_admin_name ?? (
-                      <span className="admin-tickets__muted">Unassigned</span>
-                    )}
-                  </td>
-                  <td>{formatDateTime(t.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <br />
+                    {t.category_name} &middot; {t.assigned_admin_name ?? 'Unassigned'}
+                    <br />
+                    {formatDateTime(t.created_at)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden rounded-xl border bg-card xl:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Ticket</TableHead>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Priority</TableHead>
+                  <TableHead>Assigned to</TableHead>
+                  <TableHead>Raised</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {page.items.map((t) => (
+                  <TableRow key={t.ticket_number}>
+                    <TableCell>
+                      <Link
+                        to={`/admin/tickets/${t.ticket_number}`}
+                        state={{ listQuery: query }}
+                        className="font-medium whitespace-nowrap text-primary hover:underline"
+                      >
+                        {t.ticket_number}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="min-w-44 break-words whitespace-normal">
+                      {t.subject}
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      <span className="block whitespace-nowrap">{t.employee_id}</span>
+                      <span className="text-muted-foreground">{t.employee_name}</span>
+                    </TableCell>
+                    <TableCell className="whitespace-normal">{t.category_name}</TableCell>
+                    <TableCell>
+                      <StatusBadge status={t.status} />
+                    </TableCell>
+                    <TableCell>
+                      <PriorityBadge priority={t.priority} />
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      {t.assigned_admin_name ?? (
+                        <span className="text-muted-foreground">Unassigned</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      {formatDateTime(t.created_at)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
 
-        <div className="admin-tickets__pager">
-          <button
+        <div className="mt-4 flex items-center justify-center gap-3 text-sm">
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={page.page <= 1}
             onClick={() =>
               updateParams({
@@ -175,17 +233,19 @@ export default function AdminTicketsPage() {
             }
           >
             Previous
-          </button>
+          </Button>
           <span>
             Page {page.page} of {totalPages}
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={page.page >= totalPages}
             onClick={() => updateParams({ page: String(page.page + 1) })}
           >
             Next
-          </button>
+          </Button>
         </div>
       </>
     )
@@ -193,27 +253,23 @@ export default function AdminTicketsPage() {
 
   let body
   if (!result) {
-    body = <p>Loading tickets...</p>
+    body = <LoadingState label="Loading tickets..." rows={5} />
   } else if (!loading && result.error) {
-    body = (
-      <p className="admin-tickets__error" role="alert">
-        {result.error}
-      </p>
-    )
+    body = <ErrorState message={result.error} />
   } else if (result.page) {
     body = renderPage(result.page)
   } else {
-    body = <p>Loading tickets...</p>
+    body = <LoadingState label="Loading tickets..." rows={5} />
   }
 
   return (
-    <div className="admin-tickets">
-      <h1>Tickets</h1>
+    <div>
+      <PageHeader title="Tickets" />
 
-      <div className="admin-tickets__filters">
-        <label className="admin-tickets__field">
+      <div className="mb-4 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="space-y-1 text-sm font-medium">
           <span>Status</span>
-          <select
+          <NativeSelect
             value={status}
             onChange={(e) => updateParams({ status: e.target.value })}
           >
@@ -224,12 +280,12 @@ export default function AdminTicketsPage() {
                 {s}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
-        <label className="admin-tickets__field">
+        <label className="space-y-1 text-sm font-medium">
           <span>Priority</span>
-          <select
+          <NativeSelect
             value={priority}
             onChange={(e) => updateParams({ priority: e.target.value })}
           >
@@ -239,12 +295,12 @@ export default function AdminTicketsPage() {
                 {p}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
-        <label className="admin-tickets__field">
+        <label className="space-y-1 text-sm font-medium">
           <span>Category</span>
-          <select
+          <NativeSelect
             value={categoryId}
             onChange={(e) => updateParams({ category_id: e.target.value })}
           >
@@ -255,12 +311,12 @@ export default function AdminTicketsPage() {
                 {c.is_active ? '' : ' (inactive)'}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
-        <label className="admin-tickets__field">
+        <label className="space-y-1 text-sm font-medium">
           <span>Assigned to</span>
-          <select
+          <NativeSelect
             value={assignee}
             onChange={(e) => updateParams({ assignee: e.target.value })}
           >
@@ -273,18 +329,14 @@ export default function AdminTicketsPage() {
                 {a.is_active ? '' : ' (inactive)'}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
         {/* key={q} resets the box when the address changes (Clear, Back, links) */}
-        <form
-          key={q}
-          className="admin-tickets__search"
-          onSubmit={handleSearch}
-        >
-          <label className="admin-tickets__field">
+        <form key={q} className="flex items-end gap-2 sm:col-span-2" onSubmit={handleSearch}>
+          <label className="min-w-0 flex-1 space-y-1 text-sm font-medium">
             <span>Search</span>
-            <input
+            <Input
               name="q"
               type="search"
               defaultValue={q}
@@ -292,13 +344,18 @@ export default function AdminTicketsPage() {
               maxLength={100}
             />
           </label>
-          <button type="submit">Search</button>
+          <Button type="submit">Search</Button>
         </form>
 
         {hasFilters && (
-          <button type="button" onClick={() => setSearchParams({})}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="self-end justify-self-start"
+            onClick={() => setSearchParams({})}
+          >
             Clear filters
-          </button>
+          </Button>
         )}
       </div>
 
