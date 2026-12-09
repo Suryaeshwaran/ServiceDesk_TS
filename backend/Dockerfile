@@ -1,9 +1,18 @@
 FROM python:3.13-slim
 
+# Package index. Default is pypi.org; set PYPI_INDEX_URL in .env to use a mirror
+# when pypi.org downloads are slow. Hashes from uv.lock are still checked.
+ARG PYPI_INDEX_URL=https://pypi.org/simple
+
 ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
+    UV_HTTP_TIMEOUT=300 \
+    UV_DEFAULT_INDEX=$PYPI_INDEX_URL \
+    PIP_INDEX_URL=$PYPI_INDEX_URL \
+    PIP_DEFAULT_TIMEOUT=120 \
+    PIP_RETRIES=10 \
     PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
@@ -14,9 +23,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir uv
 
-# Dependencies first, so they are cached until pyproject.toml or uv.lock change
+# Dependencies first, so they are cached until pyproject.toml or uv.lock change.
+# The exact versions and hashes come from uv.lock.
 COPY pyproject.toml uv.lock .python-version README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv venv .venv \
+    && uv export --frozen --no-dev --no-emit-project -o requirements.txt \
+    && uv pip install --require-hashes --no-cache -r requirements.txt
 
 COPY . .
 

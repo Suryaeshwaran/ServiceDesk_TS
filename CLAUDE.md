@@ -630,6 +630,7 @@ docker compose logs backend --tail 30
 ```
 
 - `.env.example` sets `COMPOSE_FILE=docker-compose.deploy.yml`, so plain `docker compose` uses the deployment file on the server. Do not put that line in the `.env` on the development Mac.
+- If downloads from pypi.org are very slow, set `PYPI_INDEX_URL` in `.env` to a nearer mirror (for example `https://pypi.tuna.tsinghua.edu.cn/simple`). Package versions and hashes still come from `uv.lock`.
 - The backend applies the Alembic migrations each time it starts (`alembic upgrade head`), then starts uvicorn with `--proxy-headers`.
 - Nginx overwrites `X-Forwarded-For` with the real client address; login rate limiting depends on it. Keep the backend port unpublished.
 - Data lives in two Docker volumes: `pg_data` (database) and `attachments` (uploaded files). Back up both. `docker compose down` keeps them; `docker compose down -v` deletes them, so never use `-v` unintentionally.
