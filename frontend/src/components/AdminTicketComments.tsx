@@ -4,6 +4,12 @@ import { addTicketComment, getTicketComments } from '../api/adminPortal'
 import { ApiError } from '../api/client'
 import { formatDateTime } from '../format'
 import type { AdminComment } from '../types/admin'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import SectionCard from '@/components/SectionCard'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 export default function AdminTicketComments({
   ticketNumber,
@@ -70,26 +76,25 @@ export default function AdminTicketComments({
 
   let list
   if (loading) {
-    list = <p>Loading comments...</p>
+    list = <LoadingState label="Loading comments..." rows={2} />
   } else if (loadError) {
-    list = (
-      <p className="admin-ticket__error" role="alert">
-        {loadError}
-      </p>
-    )
+    list = <ErrorState message={loadError} />
   } else if (comments.length === 0) {
-    list = <p>No comments yet.</p>
+    list = <p className="text-sm text-muted-foreground">No comments yet.</p>
   } else {
     list = (
-      <ul className="admin-ticket__list">
+      <ul className="space-y-3">
         {comments.map((c) => (
-          <li key={c.id} className="admin-ticket__item">
-            <div className="admin-ticket__item-meta">
-              <strong>{c.author_name ?? c.author_type}</strong> &middot;{' '}
-              {c.author_type === 'Admin' ? 'IT support' : 'Employee'} &middot;{' '}
+          <li
+            key={c.id}
+            className={c.author_type === 'Admin' ? 'rounded-lg border bg-muted p-3' : 'rounded-lg border p-3'}
+          >
+            <p className="text-sm text-muted-foreground">
+              <strong className="text-foreground">{c.author_name ?? c.author_type}</strong>{' '}
+              &middot; {c.author_type === 'Admin' ? 'IT support' : 'Employee'} &middot;{' '}
               {formatDateTime(c.created_at)}
-            </div>
-            <p className="admin-ticket__text">{c.comment}</p>
+            </p>
+            <p className="mt-1 break-words whitespace-pre-wrap">{c.comment}</p>
           </li>
         ))}
       </ul>
@@ -97,32 +102,26 @@ export default function AdminTicketComments({
   }
 
   return (
-    <section className="admin-ticket__section">
-      <h2>Comments</h2>
+    <SectionCard title="Comments">
       {list}
 
-      <form className="admin-ticket__form" onSubmit={handleSubmit}>
-        <label className="admin-ticket__field" htmlFor="admin-new-comment">
-          <span>Reply (the employee will see this as &quot;IT support&quot;)</span>
-        </label>
-        <textarea
+      <form className="space-y-2" onSubmit={handleSubmit}>
+        <Label htmlFor="admin-new-comment">
+          Reply (the employee will see this as &quot;IT support&quot;)
+        </Label>
+        <Textarea
           id="admin-new-comment"
-          className="admin-ticket__textarea"
           rows={3}
           maxLength={2000}
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={submitting}
         />
-        {postError && (
-          <p className="admin-ticket__error" role="alert">
-            {postError}
-          </p>
-        )}
-        <button type="submit" disabled={submitting || text.trim() === ''}>
+        {postError && <ErrorState message={postError} />}
+        <Button type="submit" disabled={submitting || text.trim() === ''}>
           {submitting ? 'Posting...' : 'Post comment'}
-        </button>
+        </Button>
       </form>
-    </section>
+    </SectionCard>
   )
 }

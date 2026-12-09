@@ -1,3 +1,4 @@
+import { Paperclip, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAdmin } from '../adminContext'
 import {
@@ -9,6 +10,12 @@ import {
 import { ApiError } from '../api/client'
 import { formatDateTime, formatFileSize } from '../format'
 import type { AdminAttachment } from '../types/admin'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import SectionCard from '@/components/SectionCard'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // Convenience checks only; the server enforces all of these
 const MAX_BYTES = 10 * 1024 * 1024
@@ -126,40 +133,45 @@ export default function AdminTicketAttachments({
 
   let list
   if (loading) {
-    list = <p>Loading attachments...</p>
+    list = <LoadingState label="Loading attachments..." rows={2} />
   } else if (loadError) {
-    list = (
-      <p className="admin-ticket__error" role="alert">
-        {loadError}
-      </p>
-    )
+    list = <ErrorState message={loadError} />
   } else if (attachments.length === 0) {
-    list = <p>No attachments yet.</p>
+    list = <p className="text-sm text-muted-foreground">No attachments yet.</p>
   } else {
     list = (
-      <ul className="admin-ticket__list">
+      <ul className="divide-y rounded-lg border">
         {attachments.map((a) => (
-          <li key={a.id} className="admin-ticket__file">
-            <button
+          <li key={a.id} className="flex items-center gap-3 p-3">
+            <Paperclip aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                className="max-w-full cursor-pointer text-left font-medium break-all text-primary hover:underline"
+                onClick={() => handleDownload(a)}
+              >
+                {a.original_filename}
+              </button>
+              <p className="text-sm break-words text-muted-foreground">
+                {formatFileSize(a.file_size_bytes)} &middot; {a.uploader_name ?? a.uploader_type} (
+                {a.uploader_type === 'Admin' ? 'IT support' : 'Employee'}) &middot;{' '}
+                {formatDateTime(a.uploaded_at)}
+              </p>
+            </div>
+            <Button
               type="button"
-              className="admin-ticket__link"
-              onClick={() => handleDownload(a)}
-            >
-              {a.original_filename}
-            </button>
-            <span className="admin-ticket__muted">
-              {formatFileSize(a.file_size_bytes)} &middot;{' '}
-              {a.uploader_name ?? a.uploader_type} (
-              {a.uploader_type === 'Admin' ? 'IT support' : 'Employee'}) &middot;{' '}
-              {formatDateTime(a.uploaded_at)}
-            </span>
-            <button
-              type="button"
+              variant="outline"
+              size="sm"
+              className="text-destructive"
               onClick={() => handleDelete(a)}
               disabled={deletingId !== null}
+              aria-label={`Delete ${a.original_filename}`}
             >
-              {deletingId === a.id ? 'Deleting...' : 'Delete'}
-            </button>
+              <Trash2 aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {deletingId === a.id ? 'Deleting...' : 'Delete'}
+              </span>
+            </Button>
           </li>
         ))}
       </ul>
@@ -167,13 +179,12 @@ export default function AdminTicketAttachments({
   }
 
   return (
-    <section className="admin-ticket__section">
-      <h2>Attachments</h2>
+    <SectionCard title="Attachments">
       {list}
 
-      <form className="admin-ticket__form" onSubmit={handleUpload}>
-        <label htmlFor="admin-attachment-file">Add an attachment</label>
-        <input
+      <form className="space-y-2" onSubmit={handleUpload}>
+        <Label htmlFor="admin-attachment-file">Add an attachment</Label>
+        <Input
           id="admin-attachment-file"
           ref={inputRef}
           type="file"
@@ -181,19 +192,15 @@ export default function AdminTicketAttachments({
           onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
           disabled={uploading}
         />
-        <p className="admin-ticket__hint">
+        <p className="text-sm text-muted-foreground">
           10 MB each. Allowed: PNG, JPG, PDF, TXT, LOG, CSV, DOCX, XLSX.
         </p>
-        <button type="submit" disabled={uploading || !file}>
+        <Button type="submit" disabled={uploading || !file}>
           {uploading ? 'Uploading...' : 'Upload'}
-        </button>
+        </Button>
       </form>
 
-      {actionError && (
-        <p className="admin-ticket__error" role="alert">
-          {actionError}
-        </p>
-      )}
-    </section>
+      {actionError && <ErrorState message={actionError} />}
+    </SectionCard>
   )
 }

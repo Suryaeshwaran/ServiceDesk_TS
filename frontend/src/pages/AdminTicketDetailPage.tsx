@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAdmin } from '../adminContext'
@@ -12,7 +13,12 @@ import type {
   AdminTicketDetail,
   LookupAdmin,
 } from '../types/admin'
-import './AdminTicketDetailPage.css'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import PriorityBadge from '@/components/PriorityBadge'
+import SectionCard from '@/components/SectionCard'
+import StatusBadge from '@/components/StatusBadge'
+import { Button } from '@/components/ui/button'
 
 function capitalise(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -84,100 +90,100 @@ function TicketView({ ticketNumber }: { ticketNumber: string }) {
     }
   }, [ticketNumber, sessionExpired])
 
-  if (loading) return <p>Loading ticket...</p>
+  const backLink = (
+    <Button variant="ghost" size="sm" className="mb-3 -ml-2" asChild>
+      <Link to={backTo}>
+        <ArrowLeft aria-hidden="true" />
+        Back to tickets
+      </Link>
+    </Button>
+  )
+
+  if (loading) return <LoadingState label="Loading ticket..." rows={5} />
 
   if (error || !ticket) {
     return (
-      <div className="admin-ticket">
-        <Link to={backTo} className="admin-ticket__back">
-          &larr; Back to tickets
-        </Link>
-        <p className="admin-ticket__error" role="alert">
-          {error ?? 'Ticket not found.'}
-        </p>
+      <div>
+        {backLink}
+        <ErrorState message={error ?? 'Ticket not found.'} />
       </div>
     )
   }
 
+  const details = [
+    { label: 'Employee', value: `${ticket.employee_id} \u00b7 ${ticket.employee_name}` },
+    { label: 'Category', value: ticket.category_name },
+    { label: 'Assigned to', value: ticket.assigned_admin_name ?? 'Unassigned' },
+    { label: 'Raised', value: formatDateTime(ticket.created_at) },
+    { label: 'Last updated', value: formatDateTime(ticket.updated_at) },
+    { label: 'Resolved', value: ticket.resolved_at && formatDateTime(ticket.resolved_at) },
+    { label: 'Closed', value: ticket.closed_at && formatDateTime(ticket.closed_at) },
+  ]
+
   return (
-    <div className="admin-ticket">
-      <Link to={backTo} className="admin-ticket__back">
-        &larr; Back to tickets
-      </Link>
-      <h1>{ticket.subject}</h1>
-      <p className="admin-ticket__meta-line">
-        {ticket.ticket_number} &middot; {ticket.status} &middot; {ticket.priority}{' '}
-        priority
-      </p>
+    <div className="mx-auto w-full max-w-6xl">
+      {backLink}
+      <header className="mb-4">
+        <p className="text-sm text-muted-foreground">{ticket.ticket_number}</p>
+        <h1 className="m-0 text-2xl font-semibold tracking-tight break-words">{ticket.subject}</h1>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <StatusBadge status={ticket.status} />
+          <PriorityBadge priority={ticket.priority} />
+        </div>
+      </header>
 
-      <div className="admin-ticket__top">
-        <AdminTicketControls ticket={ticket} admins={admins} onUpdated={setTicket} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* First on small screens, right-hand column on wide ones */}
+        <div className="min-w-0 space-y-4 lg:order-last">
+          <AdminTicketControls ticket={ticket} admins={admins} onUpdated={setTicket} />
 
-        <section className="admin-ticket__panel">
-          <h2>Details</h2>
-          <dl className="admin-ticket__summary">
-            <dt>Employee</dt>
-            <dd>
-              {ticket.employee_id} &middot; {ticket.employee_name}
-            </dd>
-            <dt>Category</dt>
-            <dd>{ticket.category_name}</dd>
-            <dt>Assigned to</dt>
-            <dd>{ticket.assigned_admin_name ?? 'Unassigned'}</dd>
-            <dt>Raised</dt>
-            <dd>{formatDateTime(ticket.created_at)}</dd>
-            <dt>Last updated</dt>
-            <dd>{formatDateTime(ticket.updated_at)}</dd>
-            {ticket.resolved_at && (
-              <>
-                <dt>Resolved</dt>
-                <dd>{formatDateTime(ticket.resolved_at)}</dd>
-              </>
+          <SectionCard title="Details">
+            <dl className="space-y-3 text-sm">
+              {details.map(
+                ({ label, value }) =>
+                  value && (
+                    <div key={label}>
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="font-medium break-words">{value}</dd>
+                    </div>
+                  ),
+              )}
+            </dl>
+          </SectionCard>
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <SectionCard title="Description">
+            <p className="break-words whitespace-pre-wrap">{ticket.description}</p>
+          </SectionCard>
+
+          {ticket.resolution_notes && (
+            <SectionCard title="Resolution">
+              <p className="break-words whitespace-pre-wrap">{ticket.resolution_notes}</p>
+            </SectionCard>
+          )}
+
+          <AdminTicketComments ticketNumber={ticket.ticket_number} />
+          <AdminTicketAttachments ticketNumber={ticket.ticket_number} />
+
+          <SectionCard title="Activity">
+            {ticket.history.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No activity recorded.</p>
+            ) : (
+              <ul className="space-y-3 border-l pl-4 text-sm">
+                {ticket.history.map((h, index) => (
+                  <li key={index}>
+                    <p className="break-words whitespace-pre-wrap">{describeHistory(h)}</p>
+                    <p className="text-muted-foreground">
+                      {h.actor_name ?? h.actor_type} &middot; {formatDateTime(h.created_at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
             )}
-            {ticket.closed_at && (
-              <>
-                <dt>Closed</dt>
-                <dd>{formatDateTime(ticket.closed_at)}</dd>
-              </>
-            )}
-          </dl>
-        </section>
+          </SectionCard>
+        </div>
       </div>
-
-      <section className="admin-ticket__section">
-        <h2>Description</h2>
-        <p className="admin-ticket__text">{ticket.description}</p>
-      </section>
-
-      {ticket.resolution_notes && (
-        <section className="admin-ticket__section">
-          <h2>Resolution</h2>
-          <p className="admin-ticket__text">{ticket.resolution_notes}</p>
-        </section>
-      )}
-
-      <AdminTicketComments ticketNumber={ticket.ticket_number} />
-      <AdminTicketAttachments ticketNumber={ticket.ticket_number} />
-
-      <section className="admin-ticket__section">
-        <h2>Activity</h2>
-        {ticket.history.length === 0 ? (
-          <p>No activity recorded.</p>
-        ) : (
-          <ul className="admin-ticket__history">
-            {ticket.history.map((h, index) => (
-              <li key={index}>
-                {describeHistory(h)}
-                <span className="admin-ticket__muted">
-                  {' '}
-                  &middot; {h.actor_name ?? h.actor_type} &middot;{' '}
-                  {formatDateTime(h.created_at)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   )
 }

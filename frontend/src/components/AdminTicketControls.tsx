@@ -10,6 +10,11 @@ import { ApiError } from '../api/client'
 import { PRIORITIES } from '../ticketOptions'
 import type { AdminTicketDetail, LookupAdmin } from '../types/admin'
 import type { Priority } from '../types/ticket'
+import ErrorState from '@/components/ErrorState'
+import NativeSelect from '@/components/NativeSelect'
+import SectionCard from '@/components/SectionCard'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 
 interface Props {
   ticket: AdminTicketDetail
@@ -132,20 +137,18 @@ export default function AdminTicketControls({ ticket, admins, onUpdated }: Props
   }
 
   return (
-    <section className="admin-ticket__panel">
-      <h2>Manage ticket</h2>
-
+    <SectionCard title="Manage ticket">
       {closed && (
-        <p className="admin-ticket__hint">
+        <p className="text-sm text-muted-foreground">
           This ticket is closed and can no longer be changed. Comments and
           attachments are still available.
         </p>
       )}
 
-      <form className="admin-ticket__status-form" onSubmit={handleSubmit}>
-        <label className="admin-ticket__field">
+      <form className="space-y-3" onSubmit={handleSubmit}>
+        <label className="block space-y-1 text-sm font-medium">
           <span>Assigned to</span>
-          <select
+          <NativeSelect
             value={assigneeValue}
             onChange={(e) => setAssignee(e.target.value)}
             disabled={busy || closed}
@@ -156,12 +159,12 @@ export default function AdminTicketControls({ ticket, admins, onUpdated }: Props
                 {a.full_name} ({a.admin_id}){a.is_active ? '' : ' - inactive'}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
-        <label className="admin-ticket__field">
+        <label className="block space-y-1 text-sm font-medium">
           <span>Priority</span>
-          <select
+          <NativeSelect
             value={priorityValue}
             onChange={(e) => setPriority(e.target.value)}
             disabled={busy || closed}
@@ -171,17 +174,17 @@ export default function AdminTicketControls({ ticket, admins, onUpdated }: Props
                 {p}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           {ticket.priority !== ticket.requested_priority && (
-            <span className="admin-ticket__hint">
+            <span className="block font-normal text-muted-foreground">
               The employee suggested {ticket.requested_priority}.
             </span>
           )}
         </label>
 
-        <label className="admin-ticket__field">
+        <label className="block space-y-1 text-sm font-medium">
           <span>Status</span>
-          <select
+          <NativeSelect
             value={statusValue}
             onChange={(e) => setStatus(e.target.value)}
             disabled={busy || closed}
@@ -192,13 +195,13 @@ export default function AdminTicketControls({ ticket, admins, onUpdated }: Props
                 {s === ticket.status ? ' (current)' : ''}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
         {needsNotes && (
-          <label className="admin-ticket__field">
+          <label className="block space-y-1 text-sm font-medium">
             <span>Resolution notes (required, shown to the employee)</span>
-            <textarea
+            <Textarea
               rows={4}
               maxLength={5000}
               value={notes}
@@ -209,18 +212,19 @@ export default function AdminTicketControls({ ticket, admins, onUpdated }: Props
         )}
 
         {ticket.status === 'Resolved' && statusValue === 'In Progress' && (
-          <p className="admin-ticket__hint">
+          <p className="text-sm text-warning">
             Reopening clears the resolution notes shown to the employee.
           </p>
         )}
 
         {!closed && (
-          <div className="admin-ticket__actions">
-            <button type="submit" disabled={!canSubmit}>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={!canSubmit}>
               {busy ? 'Saving...' : 'Update'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 clearPending()
                 setError(null)
@@ -228,16 +232,12 @@ export default function AdminTicketControls({ ticket, admins, onUpdated }: Props
               disabled={!dirty || busy}
             >
               Reset
-            </button>
+            </Button>
           </div>
         )}
 
-        {error && (
-          <p className="admin-ticket__error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <ErrorState message={error} />}
       </form>
-    </section>
+    </SectionCard>
   )
 }
