@@ -9,7 +9,22 @@ import type {
   AuditLogEntry,
   AuditLogPage,
 } from '../types/admin'
-import './AdminAuditPage.css'
+import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
+import LoadingState from '../components/LoadingState'
+import NativeSelect from '../components/NativeSelect'
+import PageHeader from '../components/PageHeader'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 interface Result {
   query: string
@@ -36,10 +51,15 @@ function EntityCell({ entry }: { entry: AuditLogEntry }) {
 
   return (
     <>
-      <div className="admin-audit__muted">{humanize(entry.entity_type)}</div>
+      <div className="text-muted-foreground">{humanize(entry.entity_type)}</div>
       {entry.entity_id &&
         (isTicket ? (
-          <Link to={`/admin/tickets/${entry.entity_id}`}>{entry.entity_id}</Link>
+          <Link
+            to={`/admin/tickets/${entry.entity_id}`}
+            className="font-medium text-primary hover:underline"
+          >
+            {entry.entity_id}
+          </Link>
         ) : (
           <div>{entry.entity_id}</div>
         ))}
@@ -52,15 +72,23 @@ function DetailsCell({ entry }: { entry: AuditLogEntry }) {
   const hasDetails = Object.keys(details).length > 0
 
   if (!hasDetails && !entry.user_agent) {
-    return <span className="admin-audit__muted">-</span>
+    return <span className="text-muted-foreground">-</span>
   }
 
   return (
-    <details className="admin-audit__details">
-      <summary>View</summary>
-      {hasDetails && <pre>{JSON.stringify(details, null, 2)}</pre>}
+    <details className="group text-sm">
+      <summary className="w-fit cursor-pointer rounded text-primary hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+        View
+      </summary>
+      {hasDetails && (
+        <pre className="mt-2 max-w-full overflow-x-auto rounded-md border bg-muted p-2 text-xs">
+          {JSON.stringify(details, null, 2)}
+        </pre>
+      )}
       {entry.user_agent && (
-        <p className="admin-audit__muted">Browser: {entry.user_agent}</p>
+        <p className="m-0 mt-2 text-xs break-words text-muted-foreground">
+          Browser: {entry.user_agent}
+        </p>
       )}
     </details>
   )
@@ -160,59 +188,90 @@ export default function AdminAuditPage() {
 
     if (page.items.length === 0) {
       return page.total === 0 ? (
-        <p>No entries match these filters.</p>
+        <EmptyState title="No entries match these filters." />
       ) : (
-        <p>
-          There are no entries on this page.{' '}
-          <button type="button" onClick={() => updateParams({ page: '' })}>
-            Go to the first page
-          </button>
-        </p>
+        <EmptyState
+          title="There are no entries on this page."
+          action={
+            <Button type="button" variant="outline" onClick={() => updateParams({ page: '' })}>
+              Go to the first page
+            </Button>
+          }
+        />
       )
     }
 
     return (
       <>
-        <p className="admin-audit__summary">
+        <p className="m-0 mb-3 text-sm text-muted-foreground">
           Showing {from}&ndash;{to} of {page.total} entries
         </p>
 
-        <div className={`admin-audit__table-wrap${loading ? ' is-loading' : ''}`}>
-          <table className="admin-audit__table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Who</th>
-                <th>Action</th>
-                <th>Entity</th>
-                <th>IP address</th>
-                <th>Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((e) => (
-                <tr key={e.id}>
-                  <td className="admin-audit__nowrap">{formatTime(e.created_at)}</td>
-                  <td>
-                    {e.actor ?? <span className="admin-audit__muted">Unknown</span>}
-                  </td>
-                  <td title={e.action}>{humanize(e.action)}</td>
-                  <td>
-                    <EntityCell entry={e} />
-                  </td>
-                  <td className="admin-audit__nowrap">{e.ip_address ?? '-'}</td>
-                  <td>
-                    <DetailsCell entry={e} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={cn(loading && 'opacity-50 transition-opacity')}>
+          <ul className="m-0 list-none space-y-3 p-0 xl:hidden">
+            {page.items.map((e) => (
+              <li key={e.id} className="space-y-2 rounded-xl border bg-card p-4 text-left text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="font-medium" title={e.action}>
+                    {humanize(e.action)}
+                  </span>
+                  <span className="text-muted-foreground">{formatTime(e.created_at)}</span>
+                </div>
+                <div className="break-words">
+                  {e.actor ?? <span className="text-muted-foreground">Unknown</span>}
+                  {e.ip_address && (
+                    <span className="text-muted-foreground"> &middot; {e.ip_address}</span>
+                  )}
+                </div>
+                <div className="break-words">
+                  <EntityCell entry={e} />
+                </div>
+                <DetailsCell entry={e} />
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden rounded-xl border bg-card xl:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Time</TableHead>
+                  <TableHead>Who</TableHead>
+                  <TableHead>Action</TableHead>
+                  <TableHead>Entity</TableHead>
+                  <TableHead>IP address</TableHead>
+                  <TableHead>Details</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {page.items.map((e) => (
+                  <TableRow key={e.id} className="align-top">
+                    <TableCell className="whitespace-nowrap">{formatTime(e.created_at)}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      {e.actor ?? <span className="text-muted-foreground">Unknown</span>}
+                    </TableCell>
+                    <TableCell className="whitespace-normal" title={e.action}>
+                      {humanize(e.action)}
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      <EntityCell entry={e} />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{e.ip_address ?? '-'}</TableCell>
+                    <TableCell className="max-w-72 whitespace-normal">
+                      <DetailsCell entry={e} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
 
-        <div className="admin-audit__pager">
-          <button
+        <div className="mt-4 flex items-center justify-center gap-3 text-sm">
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={page.page <= 1}
             onClick={() =>
               updateParams({
@@ -221,17 +280,19 @@ export default function AdminAuditPage() {
             }
           >
             Previous
-          </button>
+          </Button>
           <span>
             Page {page.page} of {totalPages}
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={page.page >= totalPages}
             onClick={() => updateParams({ page: String(page.page + 1) })}
           >
             Next
-          </button>
+          </Button>
         </div>
       </>
     )
@@ -239,46 +300,38 @@ export default function AdminAuditPage() {
 
   let body
   if (!result) {
-    body = <p>Loading audit log...</p>
+    body = <LoadingState label="Loading audit log..." rows={5} />
   } else if (!loading && result.error) {
-    body = (
-      <p className="admin-audit__error" role="alert">
-        {result.error}
-      </p>
-    )
+    body = <ErrorState message={result.error} />
   } else if (result.page) {
     body = renderPage(result.page)
   } else {
-    body = <p>Loading audit log...</p>
+    body = <LoadingState label="Loading audit log..." rows={5} />
   }
 
   return (
-    <div className="admin-audit">
-      <h1>Audit log</h1>
-      <p className="admin-audit__muted">
-        A read-only record of sign-ins, ticket changes and other important
-        actions. Dates use the company timezone.
-      </p>
+    <div>
+      <PageHeader
+        title="Audit log"
+        description="A read-only record of sign-ins, ticket changes and other important actions. Dates use the company timezone."
+      />
 
-      <div className="admin-audit__filters">
-        <label className="admin-audit__field">
+      <div className="mb-4 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:items-end">
+        <label className="space-y-1 text-sm font-medium">
           <span>Action</span>
-          <select
-            value={action}
-            onChange={(e) => updateParams({ action: e.target.value })}
-          >
+          <NativeSelect value={action} onChange={(e) => updateParams({ action: e.target.value })}>
             <option value="">All actions</option>
             {options?.actions.map((a) => (
               <option key={a} value={a}>
                 {humanize(a)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
-        <label className="admin-audit__field">
+        <label className="space-y-1 text-sm font-medium">
           <span>Entity type</span>
-          <select
+          <NativeSelect
             value={entityType}
             onChange={(e) => updateParams({ entity_type: e.target.value })}
           >
@@ -288,15 +341,12 @@ export default function AdminAuditPage() {
                 {humanize(t)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
-        <label className="admin-audit__field">
+        <label className="space-y-1 text-sm font-medium">
           <span>Administrator</span>
-          <select
-            value={adminId}
-            onChange={(e) => updateParams({ admin_id: e.target.value })}
-          >
+          <NativeSelect value={adminId} onChange={(e) => updateParams({ admin_id: e.target.value })}>
             <option value="">Anyone</option>
             {lookups?.admins.map((a) => (
               <option key={a.id} value={String(a.id)}>
@@ -304,12 +354,12 @@ export default function AdminAuditPage() {
                 {a.is_active ? '' : ' (inactive)'}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
-        <label className="admin-audit__field">
+        <label className="space-y-1 text-sm font-medium">
           <span>From</span>
-          <input
+          <Input
             type="date"
             value={dateFrom}
             max={dateTo || undefined}
@@ -317,9 +367,9 @@ export default function AdminAuditPage() {
           />
         </label>
 
-        <label className="admin-audit__field">
+        <label className="space-y-1 text-sm font-medium">
           <span>To</span>
-          <input
+          <Input
             type="date"
             value={dateTo}
             min={dateFrom || undefined}
@@ -328,10 +378,10 @@ export default function AdminAuditPage() {
         </label>
 
         {/* key={q} resets the box when the address changes (Clear, Back, links) */}
-        <form key={q} className="admin-audit__search" onSubmit={handleSearch}>
-          <label className="admin-audit__field">
+        <form key={q} className="flex items-end gap-2 sm:col-span-2 xl:col-span-1" onSubmit={handleSearch}>
+          <label className="min-w-0 flex-1 space-y-1 text-sm font-medium">
             <span>Search</span>
-            <input
+            <Input
               name="q"
               type="search"
               defaultValue={q}
@@ -339,13 +389,15 @@ export default function AdminAuditPage() {
               maxLength={100}
             />
           </label>
-          <button type="submit">Search</button>
+          <Button type="submit">Search</Button>
         </form>
 
         {hasFilters && (
-          <button type="button" onClick={() => setSearchParams({})}>
-            Clear filters
-          </button>
+          <div className="sm:col-span-2 lg:col-span-3 xl:col-span-6">
+            <Button type="button" variant="outline" size="sm" onClick={() => setSearchParams({})}>
+              Clear filters
+            </Button>
+          </div>
         )}
       </div>
 

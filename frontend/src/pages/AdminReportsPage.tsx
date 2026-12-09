@@ -20,7 +20,23 @@ import type {
   TicketExportCount,
   WorkloadReport,
 } from '../types/admin'
-import './AdminReportsPage.css'
+import ErrorState from '../components/ErrorState'
+import LoadingState from '../components/LoadingState'
+import NativeSelect from '../components/NativeSelect'
+import PageHeader from '../components/PageHeader'
+import SectionCard from '../components/SectionCard'
+import StatCard from '../components/StatCard'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 interface ReportResult {
   key: string
@@ -56,29 +72,29 @@ function duration(seconds: number | null): string {
 
 function SummaryTable({ title, rows }: { title: string; rows: SummaryRow[] }) {
   return (
-    <div className="admin-reports__table-wrap">
-      <table className="admin-reports__table">
-        <thead>
-          <tr>
-            <th>{title}</th>
-            <th>Created</th>
-            <th>Resolved</th>
-            <th>Active now</th>
-            <th>Average time to resolve</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="rounded-xl border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{title}</TableHead>
+            <TableHead>Created</TableHead>
+            <TableHead>Resolved</TableHead>
+            <TableHead>Active now</TableHead>
+            <TableHead>Average time to resolve</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r) => (
-            <tr key={r.name}>
-              <td>{r.name}</td>
-              <td>{r.created}</td>
-              <td>{r.resolved}</td>
-              <td>{r.active_now}</td>
-              <td>{duration(r.avg_resolution_seconds)}</td>
-            </tr>
+            <TableRow key={r.name}>
+              <TableCell>{r.name}</TableCell>
+              <TableCell>{r.created}</TableCell>
+              <TableCell>{r.resolved}</TableCell>
+              <TableCell>{r.active_now}</TableCell>
+              <TableCell>{duration(r.avg_resolution_seconds)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }
@@ -267,13 +283,13 @@ export default function AdminReportsPage() {
     countText = <span>Counting tickets...</span>
   } else if (!countLoading && count.error) {
     countText = (
-      <span className="admin-reports__error" role="alert">
+      <span className="text-destructive" role="alert">
         {count.error}
       </span>
     )
   } else if (countData && tooMany) {
     countText = (
-      <span className="admin-reports__error" role="alert">
+      <span className="text-destructive" role="alert">
         {countData.count.toLocaleString()} tickets match, which is more than the
         limit of {countData.limit.toLocaleString()}. Narrow the date range or the
         filters.
@@ -294,47 +310,41 @@ export default function AdminReportsPage() {
   const summary = report?.summary
   const workload = report?.workload
 
+  const sectionHeading = (title: string, kind: 'summary' | 'workload') => (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="m-0 text-lg font-semibold">{title}</h2>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => handleDownload(kind)}
+        disabled={reportLoading || downloading !== null}
+      >
+        {downloading === kind ? 'Preparing...' : 'Download CSV'}
+      </Button>
+    </div>
+  )
+
   let results
   if (!report) {
-    results = <p>Loading reports...</p>
+    results = <LoadingState label="Loading reports..." rows={4} />
   } else if (!reportLoading && report.error) {
-    results = (
-      <p className="admin-reports__error" role="alert">
-        {report.error}
-      </p>
-    )
+    results = <ErrorState message={report.error} />
   } else if (summary && workload) {
     results = (
-      <>
-        <section className="admin-reports__section">
-          <div className="admin-reports__heading">
-            <h2>Summary</h2>
-            <button
-              type="button"
-              onClick={() => handleDownload('summary')}
-              disabled={reportLoading || downloading !== null}
-            >
-              {downloading === 'summary' ? 'Preparing...' : 'Download CSV'}
-            </button>
-          </div>
+      <div className="space-y-6">
+        <section className="space-y-3">
+          {sectionHeading('Summary', 'summary')}
 
-          <div className="admin-reports__cards">
-            <div className="admin-reports__card">
-              <span className="admin-reports__number">{summary.created_total}</span>
-              <span>Created</span>
-            </div>
-            <div className="admin-reports__card">
-              <span className="admin-reports__number">{summary.resolved_total}</span>
-              <span>Resolved</span>
-            </div>
-            <div className="admin-reports__card">
-              <span className="admin-reports__number">
-                {duration(summary.avg_resolution_seconds)}
-              </span>
-              <span>Average time to resolve</span>
-            </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <StatCard value={summary.created_total} label="Created" />
+            <StatCard value={summary.resolved_total} label="Resolved" />
+            <StatCard
+              value={duration(summary.avg_resolution_seconds)}
+              label="Average time to resolve"
+            />
           </div>
-          <p className="admin-reports__muted">
+          <p className="text-sm text-muted-foreground">
             Created and Resolved count tickets in the date range. Resolved counts
             tickets that are resolved or closed now, by the day they were
             resolved. Active now means Open, In Progress or Pending right now.
@@ -346,88 +356,83 @@ export default function AdminReportsPage() {
           <SummaryTable title="Status" rows={summary.by_status} />
         </section>
 
-        <section className="admin-reports__section">
-          <div className="admin-reports__heading">
-            <h2>Administrator workload</h2>
-            <button
-              type="button"
-              onClick={() => handleDownload('workload')}
-              disabled={reportLoading || downloading !== null}
-            >
-              {downloading === 'workload' ? 'Preparing...' : 'Download CSV'}
-            </button>
-          </div>
-          <p className="admin-reports__muted">
+        <section className="space-y-3">
+          {sectionHeading('Administrator workload', 'workload')}
+          <p className="text-sm text-muted-foreground">
             Tickets are credited to their current assignee. Active tickets are
             counted right now, and resolved tickets in the date range.
           </p>
 
-          <div className="admin-reports__table-wrap">
-            <table className="admin-reports__table">
-              <thead>
-                <tr>
-                  <th>Administrator</th>
-                  <th>Active tickets now</th>
-                  <th>Resolved in range</th>
-                  <th>Average time to resolve</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="rounded-xl border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Administrator</TableHead>
+                  <TableHead>Active tickets now</TableHead>
+                  <TableHead>Resolved in range</TableHead>
+                  <TableHead>Average time to resolve</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {workload.rows.map((w) => (
-                  <tr
+                  <TableRow
                     key={w.admin_pk ?? 'unassigned'}
-                    className={w.is_active ? '' : 'admin-reports__row--inactive'}
+                    className={w.is_active ? '' : 'text-muted-foreground'}
                   >
-                    <td>
+                    <TableCell>
                       {w.name}
                       {!w.is_active && ' (inactive)'}
-                    </td>
-                    <td>{w.active_now}</td>
-                    <td>{w.resolved}</td>
-                    <td>{duration(w.avg_resolution_seconds)}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{w.active_now}</TableCell>
+                    <TableCell>{w.resolved}</TableCell>
+                    <TableCell>{duration(w.avg_resolution_seconds)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
-      </>
+      </div>
     )
   } else {
-    results = <p>Loading reports...</p>
+    results = <LoadingState label="Loading reports..." rows={4} />
   }
 
   return (
-    <div className="admin-reports">
-      <h1>Reports</h1>
-      <p className="admin-reports__muted">
-        Dates are whole days in the company timezone, and the end date is
-        included. The ticket export uses the same date range.
-      </p>
+    <div className="space-y-6">
+      <PageHeader
+        title="Reports"
+        description="Dates are whole days in the company timezone, and the end date is included. The ticket export uses the same date range."
+      />
 
-      <section className="admin-reports__range">
-        <div className="admin-reports__presets" role="group" aria-label="Date range presets">
-          {presets.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-pressed={p.from === effectiveFrom && p.to === effectiveTo}
-              onClick={() => setRange(p.from, p.to)}
-            >
-              {p.label}
-            </button>
-          ))}
+      <section className="space-y-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Date range presets">
+          {presets.map((p) => {
+            const pressed = p.from === effectiveFrom && p.to === effectiveTo
+            return (
+              <Button
+                key={p.key}
+                type="button"
+                size="sm"
+                variant={pressed ? 'default' : 'outline'}
+                aria-pressed={pressed}
+                onClick={() => setRange(p.from, p.to)}
+              >
+                {p.label}
+              </Button>
+            )
+          })}
           {dateFrom || dateTo ? (
-            <button type="button" onClick={resetRange}>
+            <Button type="button" size="sm" variant="ghost" onClick={resetRange}>
               Reset
-            </button>
+            </Button>
           ) : null}
         </div>
 
-        <div className="admin-reports__dates">
-          <label className="admin-reports__field">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="w-full space-y-1 text-sm font-medium sm:w-44">
             <span>From</span>
-            <input
+            <Input
               type="date"
               value={effectiveFrom}
               max={effectiveTo || undefined}
@@ -437,9 +442,9 @@ export default function AdminReportsPage() {
               }}
             />
           </label>
-          <label className="admin-reports__field">
+          <label className="w-full space-y-1 text-sm font-medium sm:w-44">
             <span>To</span>
-            <input
+            <Input
               type="date"
               value={effectiveTo}
               min={effectiveFrom || undefined}
@@ -451,41 +456,32 @@ export default function AdminReportsPage() {
             />
           </label>
           {summary && (
-            <span className="admin-reports__muted">
+            <span className="pb-2 text-sm text-muted-foreground">
               {summary.days} day{summary.days === 1 ? '' : 's'}:{' '}
               {longDate(summary.date_from)} to {longDate(summary.date_to)}
             </span>
           )}
         </div>
-        {rangeMessage && (
-          <p className="admin-reports__error" role="alert">
-            {rangeMessage}
-          </p>
-        )}
+        {rangeMessage && <ErrorState message={rangeMessage} />}
       </section>
 
-      {actionError && (
-        <p className="admin-reports__error" role="alert">
-          {actionError}
-        </p>
-      )}
+      {actionError && <ErrorState message={actionError} />}
 
-      <div className={reportLoading && report ? 'admin-reports__results is-loading' : 'admin-reports__results'}>
+      <div className={cn(reportLoading && report && 'opacity-50 transition-opacity')}>
         {results}
       </div>
 
-      <section className="admin-reports__section">
-        <h2>Ticket export</h2>
-        <p className="admin-reports__muted">
+      <SectionCard title="Ticket export">
+        <p className="text-sm text-muted-foreground">
           Tickets created in the date range, oldest first, filtered like the
           ticket list. The CSV has no comments or attachments. Every download is
           recorded in the audit log.
         </p>
 
-        <div className="admin-reports__filters">
-          <label className="admin-reports__field">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="space-y-1 text-sm font-medium">
             <span>Status</span>
-            <select
+            <NativeSelect
               value={status}
               onChange={(e) => updateFilter({ status: e.target.value })}
             >
@@ -496,12 +492,12 @@ export default function AdminReportsPage() {
                   {s}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
-          <label className="admin-reports__field">
+          <label className="space-y-1 text-sm font-medium">
             <span>Priority</span>
-            <select
+            <NativeSelect
               value={priority}
               onChange={(e) => updateFilter({ priority: e.target.value })}
             >
@@ -511,12 +507,12 @@ export default function AdminReportsPage() {
                   {p}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
-          <label className="admin-reports__field">
+          <label className="space-y-1 text-sm font-medium">
             <span>Category</span>
-            <select
+            <NativeSelect
               value={categoryId}
               onChange={(e) => updateFilter({ category_id: e.target.value })}
             >
@@ -527,12 +523,12 @@ export default function AdminReportsPage() {
                   {c.is_active ? '' : ' (inactive)'}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
-          <label className="admin-reports__field">
+          <label className="space-y-1 text-sm font-medium">
             <span>Assigned to</span>
-            <select
+            <NativeSelect
               value={assignee}
               onChange={(e) => updateFilter({ assignee: e.target.value })}
             >
@@ -545,14 +541,18 @@ export default function AdminReportsPage() {
                   {a.is_active ? '' : ' (inactive)'}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
           {/* key={q} resets the box when the address changes (Clear, Back, links) */}
-          <form key={q} className="admin-reports__search" onSubmit={handleSearch}>
-            <label className="admin-reports__field">
+          <form
+            key={q}
+            className="flex items-end gap-2 sm:col-span-2 lg:col-span-4 lg:max-w-md"
+            onSubmit={handleSearch}
+          >
+            <label className="min-w-0 flex-1 space-y-1 text-sm font-medium">
               <span>Search</span>
-              <input
+              <Input
                 name="q"
                 type="search"
                 defaultValue={q}
@@ -560,34 +560,35 @@ export default function AdminReportsPage() {
                 maxLength={100}
               />
             </label>
-            <button type="submit">Search</button>
+            <Button type="submit">Search</Button>
           </form>
 
           {hasFilters && (
-            <button type="button" onClick={clearFilters}>
-              Clear filters
-            </button>
+            <div className="sm:col-span-2 lg:col-span-4">
+              <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            </div>
           )}
         </div>
 
-        <label className="admin-reports__check">
+        <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
+            className="size-4 accent-primary"
             checked={includeText}
             onChange={(e) => setIncludeText(e.target.checked)}
           />
           Include description and resolution notes (long text)
         </label>
 
-        <div className="admin-reports__export">
-          <button type="button" onClick={() => handleDownload('tickets')} disabled={!canDownload}>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <Button type="button" onClick={() => handleDownload('tickets')} disabled={!canDownload}>
             {downloading === 'tickets' ? 'Preparing...' : 'Download CSV'}
-          </button>
-          <span className={countLoading && count ? 'admin-reports__dim' : ''}>
-            {countText}
-          </span>
+          </Button>
+          <span className={cn(countLoading && count && 'opacity-50')}>{countText}</span>
         </div>
-      </section>
+      </SectionCard>
     </div>
   )
 }
