@@ -1,9 +1,15 @@
+import { CircleCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { changeEmployeePassword } from '../api/employeeAuth'
 import { useEmployee } from '../employeeContext'
-import './EmployeeChangePasswordPage.css'
+import ErrorState from '@/components/ErrorState'
+import PageHeader from '@/components/PageHeader'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // Convenience checks only; the server enforces the real rules
 const MIN_PASSWORD = 8
@@ -56,71 +62,79 @@ export default function EmployeeChangePasswordPage() {
   }
 
   return (
-    <div className="employee-password">
-      <h1>Change my password</h1>
-      <p className="employee-password__hint">
-        Your other sessions will be signed out. This one stays signed in.
-      </p>
+    <div className="mx-auto w-full max-w-md text-left">
+      <PageHeader
+        title="Change my password"
+        description="Your other sessions will be signed out. This one stays signed in."
+      />
+      <Card>
+        <CardContent>
+          <form className="space-y-4" onSubmit={handleSubmit}>
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Current password</Label>
+              <Input
+                id="current-password"
+                type="password"
+                autoComplete="current-password"
+                value={current}
+                maxLength={128}
+                onChange={(e) => setCurrent(e.target.value)}
+                disabled={busy}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-password">New password (8 to 128 characters)</Label>
+              <Input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                value={next}
+                maxLength={128}
+                onChange={(e) => setNext(e.target.value)}
+                disabled={busy}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirm-password">Confirm new password</Label>
+              <Input
+                id="confirm-password"
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                maxLength={128}
+                onChange={(e) => setConfirm(e.target.value)}
+                disabled={busy}
+                required
+              />
+            </div>
 
-      <form className="employee-password__form" onSubmit={handleSubmit}>
-        <label htmlFor="current-password">Current password</label>
-        <input
-          id="current-password"
-          type="password"
-          autoComplete="current-password"
-          value={current}
-          maxLength={128}
-          onChange={(e) => setCurrent(e.target.value)}
-          disabled={busy}
-          required
-        />
+            {error && <ErrorState message={error} />}
+            {done && (
+              <p
+                role="status"
+                className="flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+              >
+                <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
+                Your password was changed. Your other sessions were signed out.
+              </p>
+            )}
 
-        <label htmlFor="new-password">New password (8 to 128 characters)</label>
-        <input
-          id="new-password"
-          type="password"
-          autoComplete="new-password"
-          value={next}
-          maxLength={128}
-          onChange={(e) => setNext(e.target.value)}
-          disabled={busy}
-          required
-        />
-
-        <label htmlFor="confirm-password">Confirm new password</label>
-        <input
-          id="confirm-password"
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          maxLength={128}
-          onChange={(e) => setConfirm(e.target.value)}
-          disabled={busy}
-          required
-        />
-
-        {error && (
-          <p className="employee-password__error" role="alert">
-            {error}
-          </p>
-        )}
-        {done && (
-          <p className="employee-password__notice" role="status">
-            Your password was changed. Your other sessions were signed out.
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={busy || current === '' || next === '' || confirm === ''}
-        >
-          {busy ? 'Saving...' : 'Change password'}
-        </button>
-      </form>
-
-      <p>
-        <Link to="/portal">Back to portal</Link>
-      </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" asChild>
+                <Link to="/portal">Back to portal</Link>
+              </Button>
+              <Button
+                type="submit"
+                disabled={busy || current === '' || next === '' || confirm === ''}
+              >
+                {busy ? 'Saving...' : 'Change password'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   )
 }
