@@ -12,8 +12,24 @@ import {
 import { ApiError } from '../api/client'
 import { formatDateTime } from '../format'
 import type { AdminEmployeeItem, EmployeeImportResult } from '../types/admin'
-import './AdminAccountsPage.css'
-import './AdminEmployeesPage.css'
+import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
+import LoadingState from '../components/LoadingState'
+import PageHeader from '../components/PageHeader'
+import SectionCard from '../components/SectionCard'
+import SuccessNotice from '../components/SuccessNotice'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 // Convenience checks only; the server enforces the real rules
 const MIN_PASSWORD = 8
@@ -305,20 +321,122 @@ export default function AdminEmployeesPage() {
     }
   }
 
+  function resetForm(e: AdminEmployeeItem, rowBusy: boolean) {
+    return (
+      <form
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-end"
+        onSubmit={(ev) => {
+          ev.preventDefault()
+          void handleReset(e)
+        }}
+      >
+        <label className="space-y-1 text-sm font-medium">
+          <span>New password for {e.employee_id}</span>
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={resetPassword}
+            maxLength={128}
+            onChange={(ev) => setResetPassword(ev.target.value)}
+            disabled={rowBusy}
+          />
+        </label>
+        <label className="space-y-1 text-sm font-medium">
+          <span>Confirm new password</span>
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={resetConfirm}
+            maxLength={128}
+            onChange={(ev) => setResetConfirm(ev.target.value)}
+            disabled={rowBusy}
+          />
+        </label>
+        <Button type="submit" disabled={rowBusy || resetPassword === '' || resetConfirm === ''}>
+          {rowBusy ? 'Resetting...' : 'Reset password'}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setResetId(null)} disabled={rowBusy}>
+          Cancel
+        </Button>
+        <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">
+          No current password is needed. The employee is signed out everywhere.
+        </p>
+      </form>
+    )
+  }
+
+  function nameCell(e: AdminEmployeeItem, rowBusy: boolean) {
+    return editingId === e.id ? (
+      <Input
+        aria-label="Full name"
+        value={editName}
+        maxLength={150}
+        autoCapitalize="characters"
+        onChange={(ev) => setEditName(ev.target.value.toUpperCase())}
+        disabled={rowBusy}
+      />
+    ) : (
+      <span className="font-medium break-words">{e.full_name}</span>
+    )
+  }
+
+  function statusBadge(e: AdminEmployeeItem) {
+    return e.is_active ? (
+      <Badge variant="outline">Active</Badge>
+    ) : (
+      <Badge variant="secondary">Inactive</Badge>
+    )
+  }
+
+  function actions(e: AdminEmployeeItem, rowBusy: boolean) {
+    if (editingId === e.id) {
+      return (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => handleSaveName(e)}
+            disabled={rowBusy || editName.trim() === ''}
+          >
+            {rowBusy ? 'Saving...' : 'Save'}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setEditingId(null)}
+            disabled={rowBusy}
+          >
+            Cancel
+          </Button>
+        </>
+      )
+    }
+    return (
+      <>
+        <Button type="button" size="sm" variant="outline" onClick={() => startEdit(e)} disabled={busy}>
+          Rename
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => startReset(e)} disabled={busy}>
+          Reset password
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => handleToggle(e)} disabled={busy}>
+          {rowBusy ? 'Working...' : e.is_active ? 'Deactivate' : 'Activate'}
+        </Button>
+      </>
+    )
+  }
+
   let body
   if (loading) {
-    body = <p>Loading employees...</p>
+    body = <LoadingState label="Loading employees..." rows={5} />
   } else if (loadError) {
-    body = (
-      <p className="admin-accounts__error" role="alert">
-        {loadError}
-      </p>
-    )
+    body = <ErrorState message={loadError} />
   } else if (employees.length === 0) {
     body = (
-      <p className="admin-accounts__hint">
-        {appliedSearch ? 'No employees match that search.' : 'No employees yet.'}
-      </p>
+      <EmptyState
+        title={appliedSearch ? 'No employees match that search.' : 'No employees yet.'}
+      />
     )
   } else {
     const activeCount = employees.filter((e) => e.is_active).length
@@ -326,174 +444,105 @@ export default function AdminEmployeesPage() {
 
     body = (
       <>
-        <p className="admin-accounts__hint">
+        <p className="m-0 mb-3 text-sm text-muted-foreground">
           {employees.length} shown, {activeCount} active
           {withoutPassword > 0 ? `, ${withoutPassword} without a password` : ''}.
         </p>
 
-        <div className="admin-accounts__table-wrap">
-          <table className="admin-accounts__table">
-            <thead>
-              <tr>
-                <th>Employee ID</th>
-                <th>Name</th>
-                <th>Status</th>
-                <th>Password</th>
-                <th>Last sign-in</th>
-                <th>Tickets</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {employees.map((e) => {
-                const editing = editingId === e.id
-                const resetting = resetId === e.id
-                const rowBusy = busyId === e.id
+        <ul className="m-0 list-none space-y-3 p-0 xl:hidden">
+          {employees.map((e) => {
+            const rowBusy = busyId === e.id
+            return (
+              <li
+                key={e.id}
+                className={cn(
+                  'space-y-3 rounded-xl border bg-card p-4 text-left',
+                  !e.is_active && 'text-muted-foreground',
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-sm text-muted-foreground">{e.employee_id}</div>
+                    {nameCell(e, rowBusy)}
+                  </div>
+                  {statusBadge(e)}
+                </div>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-muted-foreground">Password</dt>
+                  <dd className="m-0">{e.has_password ? 'Set' : 'Not set'}</dd>
+                  <dt className="text-muted-foreground">Last sign-in</dt>
+                  <dd className="m-0">{e.last_login_at ? formatDateTime(e.last_login_at) : 'Never'}</dd>
+                  <dt className="text-muted-foreground">Tickets</dt>
+                  <dd className="m-0">{e.ticket_count}</dd>
+                </dl>
+                {resetId === e.id ? (
+                  resetForm(e, rowBusy)
+                ) : (
+                  <div className="flex flex-wrap gap-2">{actions(e, rowBusy)}</div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
 
+        <div className="hidden rounded-xl border bg-card xl:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employee ID</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Password</TableHead>
+                <TableHead>Last sign-in</TableHead>
+                <TableHead>Tickets</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {employees.map((e) => {
+                const rowBusy = busyId === e.id
                 return (
                   <Fragment key={e.id}>
-                    <tr className={e.is_active ? '' : 'admin-accounts__row--inactive'}>
-                      <td>{e.employee_id}</td>
-                      <td>
-                        {editing ? (
-                          <input
-                            aria-label="Full name"
-                            value={editName}
-                            maxLength={150}
-                            autoCapitalize="characters"
-                            onChange={(ev) => setEditName(ev.target.value.toUpperCase())}
-                            disabled={rowBusy}
-                          />
-                        ) : (
-                          e.full_name
-                        )}
-                      </td>
-                      <td>{e.is_active ? 'Active' : 'Inactive'}</td>
-                      <td>{e.has_password ? 'Set' : 'Not set'}</td>
-                      <td>{e.last_login_at ? formatDateTime(e.last_login_at) : 'Never'}</td>
-                      <td>{e.ticket_count}</td>
-                      <td>
-                        <div className="admin-accounts__actions">
-                          {editing ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleSaveName(e)}
-                                disabled={rowBusy || editName.trim() === ''}
-                              >
-                                {rowBusy ? 'Saving...' : 'Save'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingId(null)}
-                                disabled={rowBusy}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button type="button" onClick={() => startEdit(e)} disabled={busy}>
-                                Rename
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => startReset(e)}
-                                disabled={busy}
-                              >
-                                Reset password
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggle(e)}
-                                disabled={busy}
-                              >
-                                {rowBusy
-                                  ? 'Working...'
-                                  : e.is_active
-                                    ? 'Deactivate'
-                                    : 'Activate'}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+                    <TableRow className={e.is_active ? '' : 'text-muted-foreground'}>
+                      <TableCell>{e.employee_id}</TableCell>
+                      <TableCell className="min-w-44 whitespace-normal">{nameCell(e, rowBusy)}</TableCell>
+                      <TableCell>{statusBadge(e)}</TableCell>
+                      <TableCell>{e.has_password ? 'Set' : 'Not set'}</TableCell>
+                      <TableCell>{e.last_login_at ? formatDateTime(e.last_login_at) : 'Never'}</TableCell>
+                      <TableCell>{e.ticket_count}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-2">{actions(e, rowBusy)}</div>
+                      </TableCell>
+                    </TableRow>
 
-                    {resetting && (
-                      <tr>
-                        <td colSpan={7}>
-                          <form
-                            className="admin-accounts__reset"
-                            onSubmit={(ev) => {
-                              ev.preventDefault()
-                              void handleReset(e)
-                            }}
-                          >
-                            <label className="admin-accounts__field">
-                              <span>New password for {e.employee_id}</span>
-                              <input
-                                type="password"
-                                autoComplete="new-password"
-                                value={resetPassword}
-                                maxLength={128}
-                                onChange={(ev) => setResetPassword(ev.target.value)}
-                                disabled={rowBusy}
-                              />
-                            </label>
-                            <label className="admin-accounts__field">
-                              <span>Confirm new password</span>
-                              <input
-                                type="password"
-                                autoComplete="new-password"
-                                value={resetConfirm}
-                                maxLength={128}
-                                onChange={(ev) => setResetConfirm(ev.target.value)}
-                                disabled={rowBusy}
-                              />
-                            </label>
-                            <button
-                              type="submit"
-                              disabled={rowBusy || resetPassword === '' || resetConfirm === ''}
-                            >
-                              {rowBusy ? 'Resetting...' : 'Reset password'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setResetId(null)}
-                              disabled={rowBusy}
-                            >
-                              Cancel
-                            </button>
-                            <p className="admin-accounts__hint">
-                              No current password is needed. The employee is signed out everywhere.
-                            </p>
-                          </form>
-                        </td>
-                      </tr>
+                    {resetId === e.id && (
+                      <TableRow>
+                        <TableCell colSpan={7} className="whitespace-normal">
+                          {resetForm(e, rowBusy)}
+                        </TableCell>
+                      </TableRow>
                     )}
                   </Fragment>
                 )
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </>
     )
   }
 
   return (
-    <div className="admin-accounts">
-      <h1>Employees</h1>
-      <p className="admin-accounts__hint">
-        Employees sign in with their Employee ID and a password that you set here.
-        Deactivated employees cannot sign in, but their tickets are kept.
-      </p>
+    <div className="space-y-4">
+      <PageHeader
+        title="Employees"
+        description="Employees sign in with their Employee ID and a password that you set here. Deactivated employees cannot sign in, but their tickets are kept."
+      />
 
-      <form className="admin-employees__search" onSubmit={applySearch}>
-        <label className="admin-accounts__field">
+      <form className="flex flex-wrap items-end gap-2" onSubmit={applySearch}>
+        <label className="w-full space-y-1 text-sm font-medium sm:w-80">
           <span>Search by Employee ID or name</span>
-          <input
+          <Input
             value={search}
             maxLength={100}
             autoComplete="off"
@@ -503,28 +552,28 @@ export default function AdminEmployeesPage() {
             disabled={loading}
           />
         </label>
-        <button type="submit" disabled={loading}>
+        <Button type="submit" disabled={loading}>
           Search
-        </button>
+        </Button>
         {appliedSearch && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => {
               setSearch('')
               runSearch('')
             }}
           >
             Clear
-          </button>
+          </Button>
         )}
       </form>
 
-      <section className="admin-employees__section">
-        <h2>Add an employee</h2>
-        <form className="admin-accounts__add" onSubmit={handleAdd}>
-          <label className="admin-accounts__field">
+      <SectionCard title="Add an employee">
+        <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" onSubmit={handleAdd}>
+          <label className="space-y-1 text-sm font-medium">
             <span>Employee ID</span>
-            <input
+            <Input
               value={newId}
               maxLength={50}
               autoComplete="off"
@@ -534,9 +583,9 @@ export default function AdminEmployeesPage() {
               disabled={adding}
             />
           </label>
-          <label className="admin-accounts__field">
+          <label className="space-y-1 text-sm font-medium">
             <span>Full name</span>
-            <input
+            <Input
               value={newName}
               maxLength={150}
               autoComplete="off"
@@ -545,9 +594,9 @@ export default function AdminEmployeesPage() {
               disabled={adding}
             />
           </label>
-          <label className="admin-accounts__field">
+          <label className="space-y-1 text-sm font-medium">
             <span>Initial password</span>
-            <input
+            <Input
               type="password"
               value={newPassword}
               maxLength={128}
@@ -556,9 +605,9 @@ export default function AdminEmployeesPage() {
               disabled={adding}
             />
           </label>
-          <label className="admin-accounts__field">
+          <label className="space-y-1 text-sm font-medium">
             <span>Confirm password</span>
-            <input
+            <Input
               type="password"
               value={newConfirm}
               maxLength={128}
@@ -567,101 +616,91 @@ export default function AdminEmployeesPage() {
               disabled={adding}
             />
           </label>
-          <button
-            type="submit"
-            disabled={
-              busy ||
-              newId.trim() === '' ||
-              newName.trim() === '' ||
-              newPassword === '' ||
-              newConfirm === ''
-            }
-          >
-            {adding ? 'Adding...' : 'Add employee'}
-          </button>
-          <p className="admin-accounts__hint admin-accounts__add-hint">
+          <div className="sm:col-span-2 xl:col-span-4">
+            <Button
+              type="submit"
+              disabled={
+                busy ||
+                newId.trim() === '' ||
+                newName.trim() === '' ||
+                newPassword === '' ||
+                newConfirm === ''
+              }
+            >
+              {adding ? 'Adding...' : 'Add employee'}
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground sm:col-span-2 xl:col-span-4">
             Employee ID: 3 to 50 letters, digits, dots, hyphens or underscores. Password: 8
             to 128 characters.
           </p>
         </form>
-      </section>
+      </SectionCard>
 
-      <section className="admin-employees__section">
-        <h2>Import employees from CSV</h2>
-        <p className="admin-accounts__hint">
-          One employee per row: <code>employee_id,full_name,password</code>. A header row is
-          optional. The file is checked first; if any row has an error, nothing is added.
-          Up to 1,000 rows and 1 MB.
+      <SectionCard title="Import employees from CSV">
+        <p className="text-sm text-muted-foreground">
+          One employee per row:{' '}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">employee_id,full_name,password</code>
+          . A header row is optional. The file is checked first; if any row has an error, nothing
+          is added. Up to 1,000 rows and 1 MB.
         </p>
-        <div className="admin-employees__import">
-          <input
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
             key={importInputKey}
             type="file"
             accept=".csv,text/csv"
+            className="max-w-full sm:max-w-sm"
             onChange={(ev) => handleImportFileChange(ev.target.files?.[0] ?? null)}
             disabled={importing}
             aria-label="Employee CSV file"
           />
-          <button
-            type="button"
-            onClick={handleCheckImport}
-            disabled={busy || !importFile}
-          >
+          <Button type="button" variant="outline" onClick={handleCheckImport} disabled={busy || !importFile}>
             {importing && !importPreview ? 'Checking...' : 'Check file'}
-          </button>
+          </Button>
         </div>
 
         {importPreview && (
-          <div className="admin-employees__preview" role="status">
+          <div className="space-y-3" role="status">
             {importPreview.errors.length === 0 ? (
               <>
-                <p className="admin-accounts__notice">
+                <SuccessNotice>
                   The file is valid: {importPreview.valid_rows} new employees, nothing has been
                   saved yet.
-                </p>
-                <div className="admin-accounts__actions">
-                  <button type="button" onClick={handleSaveImport} disabled={importing}>
+                </SuccessNotice>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" onClick={handleSaveImport} disabled={importing}>
                     {importing ? 'Adding...' : `Add ${importPreview.valid_rows} employees`}
-                  </button>
-                  <button type="button" onClick={cancelImport} disabled={importing}>
+                  </Button>
+                  <Button type="button" variant="outline" onClick={cancelImport} disabled={importing}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </>
             ) : (
               <>
-                <p className="admin-accounts__error">
-                  {importPreview.errors.length} problem(s) found. Nothing was added. Fix the rows
-                  below and check the file again.
-                </p>
-                <ul className="admin-employees__errors">
+                <ErrorState
+                  message={`${importPreview.errors.length} problem(s) found. Nothing was added. Fix the rows below and check the file again.`}
+                />
+                <ul className="max-h-72 list-disc space-y-1 overflow-y-auto pl-5 text-sm text-destructive">
                   {importPreview.errors.map((err, index) => (
                     <li key={`${err.row}-${index}`}>
                       Row {err.row}: {err.message}
                     </li>
                   ))}
                 </ul>
-                <div className="admin-accounts__actions">
-                  <button type="button" onClick={cancelImport} disabled={importing}>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" onClick={cancelImport} disabled={importing}>
                     Choose another file
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
           </div>
         )}
-      </section>
+      </SectionCard>
 
-      {notice && (
-        <p className="admin-accounts__notice" role="status">
-          {notice}
-        </p>
-      )}
-      {actionError && (
-        <p className="admin-accounts__error" role="alert">
-          {actionError}
-        </p>
-      )}
+      {notice && <SuccessNotice>{notice}</SuccessNotice>}
+      {actionError && <ErrorState message={actionError} />}
 
       {body}
     </div>
