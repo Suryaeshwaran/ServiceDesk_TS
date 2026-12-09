@@ -17,29 +17,34 @@ export default function BarList({
   emptyText: string
 }) {
   if (items.length === 0) {
-    return <p className="bar-list__empty">{emptyText}</p>
+    return <p className="text-sm text-muted-foreground">{emptyText}</p>
   }
 
   const max = Math.max(1, ...items.map((i) => i.value))
 
   return (
-    <ul className="bar-list">
+    <ul className="space-y-3 text-sm">
       {items.map((item) => (
-        <li
-          key={item.key}
-          className={`bar-list__row${item.muted ? ' is-muted' : ''}`}
-        >
-          <span className="bar-list__label">
-            {item.to ? <Link to={item.to}>{item.label}</Link> : item.label}
-            {item.note && <span className="bar-list__note"> &middot; {item.note}</span>}
-          </span>
-          <span className="bar-list__track" aria-hidden="true">
-            <span
-              className="bar-list__fill"
+        <li key={item.key} className={item.muted ? 'text-muted-foreground' : undefined}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 break-words">
+              {item.to ? (
+                <Link to={item.to} className="font-medium text-primary hover:underline">
+                  {item.label}
+                </Link>
+              ) : (
+                item.label
+              )}
+              {item.note && <span className="text-muted-foreground"> &middot; {item.note}</span>}
+            </span>
+            <span className="font-medium tabular-nums">{item.value}</span>
+          </div>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-chart-1"
               style={{ width: `${(item.value / max) * 100}%` }}
             />
-          </span>
-          <span className="bar-list__value">{item.value}</span>
+          </div>
         </li>
       ))}
     </ul>

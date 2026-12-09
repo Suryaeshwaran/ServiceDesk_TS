@@ -163,7 +163,7 @@ Frontend components (`frontend/src/components/`):
 - `EmployeeLayout` — employee shell: loads the employee session, navigation, change password, log out. Redirects to `/` when there is no session.
 - `AdminTicketControls`, `AdminTicketComments`, `AdminTicketAttachments` — parts of the admin ticket page.
 - `TicketComments`, `TicketAttachments` — parts of the employee ticket page.
-- `DashboardStatistics`, `DailyChart`, `BarList` — dashboard statistics (plain SVG and CSS, no chart library).
+- `DashboardStatistics`, `DailyChart`, `BarList` — dashboard statistics (daily chart uses shadcn charts (Recharts); bar lists use Tailwind).
 - `LoginShell` — shared frame of the two login screens.
 - `ProductName`, `BrandLogo`, `ThemeToggle` — product name, logo and theme switch.
 - `StatusBadge`, `PriorityBadge`, `PageHeader`, `EmptyState`, `LoadingState`, `ErrorState` — shared UI parts.
@@ -846,7 +846,7 @@ Follow this development sequence.
   - `create_admin.py` and `reset_admin_password.py` stay as the recovery route if nobody can sign in.
 
 - [x] Dashboard statistics.
-  - Below the count cards on the admin dashboard: a period selector (7, 30 or 90 days, kept in the address bar), tickets created and resolved per day, tickets by category (created in the period and active now), active tickets per administrator, average time to resolve, and the five oldest active tickets. Days follow `APP_TIMEZONE`. "Resolved" counts tickets that are currently Resolved or Closed, on the day they were resolved. Charts are plain SVG and CSS, with no chart library.
+  - Below the count cards on the admin dashboard: a period selector (7, 30 or 90 days, kept in the address bar), tickets created and resolved per day, tickets by category (created in the period and active now), active tickets per administrator, average time to resolve, and the five oldest active tickets. Days follow `APP_TIMEZONE`. "Resolved" counts tickets that are currently Resolved or Closed, on the day they were resolved. The daily chart uses shadcn charts (Recharts), loaded with the dashboard.
 - [x] Reports.
   - Page at `/admin/reports` with a shared date range (presets for the last 7, 30 and 90 days, this month and last month, or custom; at most 366 days; whole days in the company timezone, `APP_TIMEZONE`; end date included).
   - Summary: tickets by category, priority and status (created, resolved, active now, average time to resolve), and administrator workload (credited to the current assignee). Both have a CSV download.

@@ -10,7 +10,7 @@ import {
   Ticket,
   Users,
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import type { AdminOutletContext } from '../adminContext'
 import { ApiError, getCurrentAdmin, logout } from '../api/adminAuth'
@@ -167,7 +167,9 @@ export default function AdminLayout() {
         </header>
 
         <main data-shell="admin" className="min-w-0 flex-1 px-4 py-6">
-          <Outlet context={context} />
+          <Suspense fallback={<LoadingState rows={5} />}>
+            <Outlet context={context} />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -7,7 +7,22 @@ import { longDate, parseDay, shortDate } from '../dayUtils'
 import type { DashboardStatistics as StatisticsData } from '../types/admin'
 import BarList, { type BarItem } from './BarList'
 import DailyChart from './DailyChart'
-import './DashboardStatistics.css'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import PriorityBadge from '@/components/PriorityBadge'
+import SectionCard from '@/components/SectionCard'
+import StatCard from '@/components/StatCard'
+import StatusBadge from '@/components/StatusBadge'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 const PERIODS = [7, 30, 90]
 
@@ -71,110 +86,106 @@ function StatisticsBody({ stats }: { stats: StatisticsData }) {
   const activeDays = stats.daily.filter((d) => d.created > 0 || d.resolved > 0)
 
   return (
-    <>
-      <p className="dash-stats__muted">
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
         {longDate(stats.start_date)} to {longDate(stats.end_date)}, in the
         company timezone.
       </p>
 
-      <div className="admin-dashboard__cards">
-        <div className="admin-dashboard__card">
-          <span className="admin-dashboard__number">{stats.created_total}</span>
-          <span>Created</span>
-        </div>
-        <div className="admin-dashboard__card">
-          <span className="admin-dashboard__number">{stats.resolved_total}</span>
-          <span>Resolved</span>
-        </div>
-        <div className="admin-dashboard__card">
-          <span className="admin-dashboard__number">
-            {stats.avg_resolution_seconds === null
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard value={stats.created_total} label="Created" />
+        <StatCard value={stats.resolved_total} label="Resolved" />
+        <StatCard
+          value={
+            stats.avg_resolution_seconds === null
               ? '-'
-              : formatDuration(stats.avg_resolution_seconds)}
-          </span>
-          <span>Average time to resolve</span>
-        </div>
+              : formatDuration(stats.avg_resolution_seconds)
+          }
+          label="Average time to resolve"
+        />
       </div>
-      <p className="dash-stats__muted">
+      <p className="text-sm text-muted-foreground">
         Resolved counts tickets that are resolved or closed now, on the day
         they were resolved.
       </p>
 
-      <h3>Created and resolved per day</h3>
-      <div className="dash-stats__legend">
-        <span>
-          <i className="dash-stats__swatch dash-stats__swatch--created" /> Created
-        </span>
-        <span>
-          <i className="dash-stats__swatch dash-stats__swatch--resolved" /> Resolved
-        </span>
-      </div>
-      <DailyChart days={stats.daily} />
+      <SectionCard title="Created and resolved per day">
+        <DailyChart days={stats.daily} />
 
-      <details className="dash-stats__table">
-        <summary>View as table</summary>
-        {activeDays.length === 0 ? (
-          <p>No tickets were created or resolved in this period.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Day</th>
-                <th>Created</th>
-                <th>Resolved</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeDays.map((d) => (
-                <tr key={d.day}>
-                  <td>{shortDate(d.day)}</td>
-                  <td>{d.created}</td>
-                  <td>{d.resolved}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <p className="dash-stats__muted">Days with no tickets are left out.</p>
-      </details>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-primary">View as table</summary>
+          {activeDays.length === 0 ? (
+            <p className="mt-2">No tickets were created or resolved in this period.</p>
+          ) : (
+            <Table className="mt-2">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Day</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead>Resolved</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {activeDays.map((d) => (
+                  <TableRow key={d.day}>
+                    <TableCell>{shortDate(d.day)}</TableCell>
+                    <TableCell>{d.created}</TableCell>
+                    <TableCell>{d.resolved}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          <p className="mt-2 text-muted-foreground">Days with no tickets are left out.</p>
+        </details>
+      </SectionCard>
 
-      <div className="dash-stats__columns">
-        <div>
-          <h3>Tickets by category</h3>
-          <p className="dash-stats__muted">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <SectionCard title="Tickets by category">
+          <p className="text-sm text-muted-foreground">
             Bars show tickets created in this period. A link opens all tickets
             of that category.
           </p>
           <BarList items={categoryItems} emptyText="No categories yet." />
-        </div>
-        <div>
-          <h3>Active tickets per administrator</h3>
-          <p className="dash-stats__muted">
+        </SectionCard>
+        <SectionCard title="Active tickets per administrator">
+          <p className="text-sm text-muted-foreground">
             Open, In Progress and Pending tickets right now.
           </p>
           <BarList items={workloadItems} emptyText="No administrators." />
-        </div>
+        </SectionCard>
       </div>
 
-      <h3>Oldest active tickets</h3>
-      {stats.oldest_active.length === 0 ? (
-        <p>There are no active tickets.</p>
-      ) : (
-        <ul className="dash-stats__oldest">
-          {stats.oldest_active.map((t) => (
-            <li key={t.ticket_number}>
-              <Link to={`/admin/tickets/${t.ticket_number}`}>{t.ticket_number}</Link>{' '}
-              {t.subject}
-              <div className="dash-stats__muted">
-                {t.status} &middot; {t.priority} &middot;{' '}
-                {t.assigned_admin_name ?? 'Unassigned'} &middot; raised{' '}
-                {ageLabel(stats.end_date, t.created_at)}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+      <SectionCard title="Oldest active tickets">
+        {stats.oldest_active.length === 0 ? (
+          <p className="text-sm text-muted-foreground">There are no active tickets.</p>
+        ) : (
+          <ul className="divide-y">
+            {stats.oldest_active.map((t) => (
+              <li key={t.ticket_number} className="space-y-1 py-3 first:pt-0 last:pb-0">
+                <p className="break-words">
+                  <Link
+                    to={`/admin/tickets/${t.ticket_number}`}
+                    className="font-medium whitespace-nowrap text-primary hover:underline"
+                  >
+                    {t.ticket_number}
+                  </Link>{' '}
+                  {t.subject}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <StatusBadge status={t.status} />
+                  <PriorityBadge priority={t.priority} />
+                  <span>
+                    {t.assigned_admin_name ?? 'Unassigned'} &middot; raised{' '}
+                    {ageLabel(stats.end_date, t.created_at)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+    </div>
   )
 }
 
@@ -221,37 +232,33 @@ export default function DashboardStatistics() {
 
   let body
   if (!result) {
-    body = <p>Loading statistics...</p>
+    body = <LoadingState label="Loading statistics..." />
   } else if (!loading && result.error) {
-    body = (
-      <p className="dash-stats__error" role="alert">
-        {result.error}
-      </p>
-    )
+    body = <ErrorState message={result.error} />
   } else if (result.stats) {
     body = <StatisticsBody stats={result.stats} />
   } else {
-    body = <p>Loading statistics...</p>
+    body = <LoadingState label="Loading statistics..." />
   }
 
   return (
-    <section className="dash-stats">
-      <h2>Statistics</h2>
-      <div className="dash-stats__periods" role="group" aria-label="Period">
+    <section className="mt-8 space-y-3">
+      <h2 className="m-0 text-lg font-semibold">Statistics</h2>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Period">
         {PERIODS.map((p) => (
-          <button
+          <Button
             key={p}
             type="button"
+            size="sm"
+            variant={p === days ? 'default' : 'outline'}
             aria-pressed={p === days}
             onClick={() => choosePeriod(p)}
           >
             Last {p} days
-          </button>
+          </Button>
         ))}
       </div>
-      <div className={loading && result ? 'dash-stats__body is-loading' : 'dash-stats__body'}>
-        {body}
-      </div>
+      <div className={cn('transition-opacity', loading && result && 'opacity-50')}>{body}</div>
     </section>
   )
 }

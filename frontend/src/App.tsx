@@ -1,8 +1,8 @@
+import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Toaster } from './components/ui/sonner'
 import AdminLayout from './components/AdminLayout'
 import EmployeeLayout from './components/EmployeeLayout'
-import AdminDashboardPage from './pages/AdminDashboardPage'
 import AdminLoginPage from './pages/AdminLoginPage'
 import EmployeeChangePasswordPage from './pages/EmployeeChangePasswordPage'
 import EmployeeHomePage from './pages/EmployeeHomePage'
@@ -10,14 +10,17 @@ import EmployeeLoginPage from './pages/EmployeeLoginPage'
 import MyTicketsPage from './pages/MyTicketsPage'
 import NewTicketPage from './pages/NewTicketPage'
 import TicketDetailPage from './pages/TicketDetailPage'
-import AdminTicketsPage from './pages/AdminTicketsPage'
-import AdminTicketDetailPage from './pages/AdminTicketDetailPage'
-import AdminAuditPage from './pages/AdminAuditPage'
-import AdminCategoriesPage from './pages/AdminCategoriesPage'
-import AdminAccountsPage from './pages/AdminAccountsPage'
-import AdminEmployeesPage from './pages/AdminEmployeesPage'
-import AdminChangePasswordPage from './pages/AdminChangePasswordPage'
-import AdminReportsPage from './pages/AdminReportsPage'
+
+// Admin pages are downloaded when first opened, so employees never load them
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
+const AdminTicketsPage = lazy(() => import('./pages/AdminTicketsPage'))
+const AdminTicketDetailPage = lazy(() => import('./pages/AdminTicketDetailPage'))
+const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'))
+const AdminCategoriesPage = lazy(() => import('./pages/AdminCategoriesPage'))
+const AdminAccountsPage = lazy(() => import('./pages/AdminAccountsPage'))
+const AdminEmployeesPage = lazy(() => import('./pages/AdminEmployeesPage'))
+const AdminChangePasswordPage = lazy(() => import('./pages/AdminChangePasswordPage'))
+const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'))
 
 function App() {
   return (
