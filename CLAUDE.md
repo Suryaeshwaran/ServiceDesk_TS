@@ -46,7 +46,8 @@ UI rules:
 - Palette: white base with orange as the brand colour; red for Critical and errors, green for Resolved and success, amber for High and Pending, slate for neutrals and Low and Medium priority.
 - Status and priority always show a text label, never colour alone.
 - The product name is "Service Desk". The logo appears on the two login screens only.
-- Pages are being converted from per-page CSS to Tailwind one at a time. New work uses Tailwind and shadcn.
+- All pages use Tailwind and shadcn. There are no per-page CSS files; do not add any. `src/index.css` holds only the Tailwind setup and colour tokens.
+- Give every heading, button, input and link a class or use the shadcn component; unstyled elements get no default styling.
 
 ### Backend
 
@@ -121,13 +122,13 @@ serviceDesk_TS/
 ├── database/                        reserved; currently empty
 │
 ├── frontend/
-│   ├── public/                      favicon.png, icons.svg
+│   ├── public/                      favicon.png
 │   ├── src/
 │   │   ├── api/                     client.ts (fetch helper), adminAuth.ts, adminEmployees.ts, adminPortal.ts, employeeAuth.ts, employeePortal.ts
 │   │   ├── components/              reusable parts (see below)
 │   │   │   └── ui/                  shadcn components (added with the shadcn CLI)
 │   │   ├── lib/                     utils.ts (class name helper)
-│   │   ├── pages/                   one file per page (CSS files only until converted)
+│   │   ├── pages/                   one file per page
 │   │   ├── types/                   admin.ts, employee.ts, ticket.ts
 │   │   ├── assets/                  logo images (light and dark)
 │   │   ├── App.tsx                  routes
@@ -166,7 +167,8 @@ Frontend components (`frontend/src/components/`):
 - `DashboardStatistics`, `DailyChart`, `BarList` — dashboard statistics (daily chart uses shadcn charts (Recharts); bar lists use Tailwind).
 - `LoginShell` — shared frame of the two login screens.
 - `ProductName`, `BrandLogo`, `ThemeToggle` — product name, logo and theme switch.
-- `StatusBadge`, `PriorityBadge`, `PageHeader`, `EmptyState`, `LoadingState`, `ErrorState` — shared UI parts.
+- `StatusBadge`, `PriorityBadge`, `PageHeader`, `EmptyState`, `LoadingState`, `ErrorState`, `SuccessNotice` — shared UI parts.
+- `NativeSelect` (styled browser dropdown), `SectionCard` (titled card), `StatCard` (number with label, optional link) — shared form and layout parts.
 
 Application routes:
 
@@ -811,7 +813,7 @@ Follow this development sequence.
     - Removed `EmployeeIdentifyPage.tsx` and `employeeIdentity.ts`. Added `EmployeeLoginPage.tsx`, `EmployeeChangePasswordPage.tsx`, `EmployeeLayout.tsx`, `api/employeeAuth.ts`, `employeeContext.ts`.
 - [x] Step 6: `/admin/employees` admin page.
     - Search by Employee ID or name; add one employee; CSV import with a check step (nothing saved) and a save step, enabled only when the check has no errors; rename; reset password (no current password needed); activate and deactivate.
-    - Added `api/adminEmployees.ts`, `pages/AdminEmployeesPage.tsx` and `.css`, a nav link "Employees" in `AdminLayout`, and the route `/admin/employees`.
+    - Added `api/adminEmployees.ts`, `pages/AdminEmployeesPage.tsx`, a nav link "Employees" in `AdminLayout`, and the route `/admin/employees`.
 - [x] Step 7: Audit viewer and documentation.
     - The audit viewer needs no code change: its action and entity filters are read from the database, so the employee actions appear automatically. Every action in the list above is written by the code.
     - `backend/README.md` written: setup, run, configuration, account and sign-in rules, CSV import, CSRF, command-line tools, migrations, audit and file map.

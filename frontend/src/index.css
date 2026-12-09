@@ -35,12 +35,6 @@
   --chart-3: #64748b;
   --chart-4: #b45309;
   --chart-5: #b91c1c;
-
-  /* Temporary: names used by unconverted page CSS. Remove in Step 5. */
-  --text: var(--muted-foreground);
-  --text-h: var(--foreground);
-  --bg: var(--background);
-  --code-bg: var(--muted);
 }
 
 .dark {
@@ -123,46 +117,5 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
-  }
-
-  /*
-   * Temporary: Tailwind removes the browser's default styles, so unclassed
-   * elements on unconverted pages would lose their shape. Remove in Step 5.
-   */
-  h1:not([class]) {
-    @apply my-4 text-2xl font-semibold;
-  }
-
-  h2:not([class]) {
-    @apply my-3 text-xl font-semibold;
-  }
-
-  button:not([class]) {
-    @apply cursor-pointer rounded-md border border-input px-3 py-1.5;
-  }
-
-  button:not([class]):disabled {
-    @apply cursor-not-allowed opacity-50;
-  }
-
-  input:not([data-slot], [type='checkbox'], [type='radio']),
-  select:not([data-slot]),
-  textarea:not([data-slot]) {
-    @apply rounded-md border border-input bg-background px-2 py-1.5;
-  }
-
-  a:not([class]) {
-    @apply text-primary underline;
-  }
-}
-
-/* Temporary: heading sizes for unconverted admin pages. Remove in Step 5. */
-@layer base {
-  [data-shell='admin'] h1 {
-    @apply mt-0 mb-4 text-2xl font-semibold;
-  }
-
-  [data-shell='admin'] h2 {
-    @apply mt-6 mb-2 text-lg font-semibold;
   }
 }
