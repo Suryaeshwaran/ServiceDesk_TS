@@ -22,8 +22,8 @@ def main() -> None:
 
     if password != confirm:
         sys.exit("Passwords do not match.")
-        
-        problem = password_problem(password)
+
+    problem = password_problem(password)
     if problem:
         sys.exit(f"{problem}.")
 

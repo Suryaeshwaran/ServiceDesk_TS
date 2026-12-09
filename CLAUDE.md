@@ -110,6 +110,7 @@ serviceDesk_TS/
 │   ├── admin_employees.py           /api/admin/employees: list, create, bulk import (CSV), rename, activate/deactivate, reset password
 │   │
 │   ├── create_admin.py              command line: create an administrator
+│   ├── seed_reference_data.py       command line: add the Administrator role and default categories to an empty database
 │   ├── reset_admin_password.py      command line: reset a password (signs that admin out)
 │   ├── alembic.ini
 │   ├── Dockerfile                   backend image (runs migrations, then uvicorn)
@@ -634,7 +635,7 @@ docker compose logs backend --tail 30
 - The backend applies the Alembic migrations each time it starts (`alembic upgrade head`), then starts uvicorn with `--proxy-headers`.
 - Nginx overwrites `X-Forwarded-For` with the real client address; login rate limiting depends on it. Keep the backend port unpublished.
 - Data lives in two Docker volumes: `pg_data` (database) and `attachments` (uploaded files). Back up both. `docker compose down` keeps them; `docker compose down -v` deletes them, so never use `-v` unintentionally.
-- First administrator: `docker compose exec backend python create_admin.py`. Password reset: `docker compose exec backend python reset_admin_password.py`.
+- Fresh database: run `docker compose exec backend python seed_reference_data.py` once (adds the Administrator role and the 8 default categories; safe to repeat, never changes existing data). Then create the first administrator: `docker compose exec backend python create_admin.py`. Password reset: `docker compose exec backend python reset_admin_password.py`.
 - Update to a new version: `git pull`, then `docker compose up -d --build`.
 - HTTP only for now. For HTTPS set `COOKIE_SECURE=true` and add a certificate to Nginx.
 
