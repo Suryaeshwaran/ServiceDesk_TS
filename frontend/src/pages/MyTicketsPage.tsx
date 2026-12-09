@@ -4,8 +4,22 @@ import { ApiError } from '../api/client'
 import { getMyTickets } from '../api/employeePortal'
 import { useEmployee } from '../employeeContext'
 import type { TicketSummary } from '../types/ticket'
-import './MyTicketsPage.css'
 import { formatDateTime } from '../format'
+import EmptyState from '@/components/EmptyState'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import PageHeader from '@/components/PageHeader'
+import PriorityBadge from '@/components/PriorityBadge'
+import StatusBadge from '@/components/StatusBadge'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export default function MyTicketsPage() {
   const { employee, sessionExpired } = useEmployee()
@@ -40,65 +54,106 @@ export default function MyTicketsPage() {
 
   let content
   if (loading) {
-    content = <p>Loading your tickets...</p>
+    content = <LoadingState label="Loading your tickets..." />
   } else if (error) {
-    content = (
-      <p className="my-tickets__error" role="alert">
-        {error}
-      </p>
-    )
+    content = <ErrorState message={error} />
   } else if (tickets.length === 0) {
     content = (
-      <p>
-        You have not raised any tickets yet.{' '}
-        <Link to="/portal/new">Raise your first ticket</Link>
-      </p>
+      <EmptyState
+        title="You have not raised any tickets yet."
+        action={
+          <Button asChild>
+            <Link to="/portal/new">Raise your first ticket</Link>
+          </Button>
+        }
+      />
     )
   } else {
     content = (
-      <div className="my-tickets__table-wrap">
-        <table className="my-tickets__table">
-          <thead>
-            <tr>
-              <th>Ticket</th>
-              <th>Subject</th>
-              <th>Category</th>
-              <th>Status</th>
-              <th>Priority</th>
-              <th>Raised</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tickets.map((t) => (
-              <tr key={t.ticket_number}>
-                <td>
-                  <Link to={`/portal/tickets/${t.ticket_number}`}>
-                    {t.ticket_number}
-                  </Link>
-                </td>
-                <td>{t.subject}</td>
-                <td>{t.category_name}</td>
-                <td>{t.status}</td>
-                <td>{t.priority}</td>
-                <td>{formatDateTime(t.created_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <>
+        {/* Cards on small screens, so nothing scrolls sideways */}
+        <ul className="space-y-3 md:hidden">
+          {tickets.map((t) => (
+            <li key={t.ticket_number}>
+              <Link
+                to={`/portal/tickets/${t.ticket_number}`}
+                className="block space-y-2 rounded-xl border bg-card p-4 hover:border-primary"
+              >
+                <span className="block text-sm font-medium text-primary">{t.ticket_number}</span>
+                <span className="block font-medium break-words">{t.subject}</span>
+                <span className="flex flex-wrap gap-2">
+                  <StatusBadge status={t.status} />
+                  <PriorityBadge priority={t.priority} />
+                </span>
+                <span className="block text-sm text-muted-foreground">
+                  {t.category_name} &middot; {formatDateTime(t.created_at)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <div className="hidden rounded-xl border bg-card md:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Ticket</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Priority</TableHead>
+                <TableHead>Raised</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {tickets.map((t) => (
+                <TableRow key={t.ticket_number}>
+                  <TableCell>
+                    <Link
+                      to={`/portal/tickets/${t.ticket_number}`}
+                      className="font-medium whitespace-nowrap text-primary hover:underline"
+                    >
+                      {t.ticket_number}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="min-w-40 break-words whitespace-normal">
+                    {t.subject}
+                  </TableCell>
+                  <TableCell className="whitespace-normal">{t.category_name}</TableCell>
+                  <TableCell>
+                    <StatusBadge status={t.status} />
+                  </TableCell>
+                  <TableCell>
+                    <PriorityBadge priority={t.priority} />
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    {formatDateTime(t.created_at)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </>
     )
   }
 
   return (
-    <div className="my-tickets">
-      <h1>My tickets</h1>
-      <p>
-        {employee.full_name} ({employee.employee_id})
-      </p>
-      <p className="my-tickets__actions">
-        <Link to="/portal/new">Raise a new ticket</Link>
-        <Link to="/portal">Back to portal</Link>
-      </p>
+    <div className="text-left">
+      <PageHeader
+        title="My tickets"
+        description={`${employee.full_name} (${employee.employee_id})`}
+        actions={
+          <>
+            <Button variant="ghost" asChild>
+              <Link to="/portal">Back to portal</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/portal/new">Raise a new ticket</Link>
+            </Button>
+          </>
+        }
+      />
       {content}
     </div>
   )
