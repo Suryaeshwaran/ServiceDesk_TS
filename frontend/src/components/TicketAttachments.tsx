@@ -1,3 +1,4 @@
+import { Paperclip, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import {
@@ -9,7 +10,12 @@ import {
 import { useEmployee } from '../employeeContext'
 import { formatDateTime, formatFileSize } from '../format'
 import type { Attachment } from '../types/ticket'
-import './TicketAttachments.css'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // Convenience checks only; the server enforces all of these
 const MAX_FILES = 5
@@ -151,42 +157,46 @@ export default function TicketAttachments({ ticketNumber, canDelete }: Props) {
 
   let list
   if (loading) {
-    list = <p>Loading attachments...</p>
+    list = <LoadingState label="Loading attachments..." rows={2} />
   } else if (loadError) {
-    list = (
-      <p className="ticket-attachments__error" role="alert">
-        {loadError}
-      </p>
-    )
+    list = <ErrorState message={loadError} />
   } else if (attachments.length === 0) {
-    list = <p>No attachments yet.</p>
+    list = <p className="text-sm text-muted-foreground">No attachments yet.</p>
   } else {
     list = (
-      <ul className="ticket-attachments__list">
+      <ul className="divide-y rounded-lg border">
         {attachments.map((a) => (
-          <li key={a.id} className="ticket-attachments__item">
-            <button
-              type="button"
-              className="ticket-attachments__link"
-              onClick={() => handleDownload(a)}
-            >
-              {a.original_filename}
-            </button>
-            <span className="ticket-attachments__meta">
-              {' '}
-              {formatFileSize(a.file_size_bytes)} &middot;{' '}
-              {UPLOADER_LABELS[a.uploader_type] ?? a.uploader_type} &middot;{' '}
-              {formatDateTime(a.uploaded_at)}
-            </span>
-              {canDelete && a.uploader_type === 'Employee' && (
+          <li key={a.id} className="flex items-center gap-3 p-3">
+            <Paperclip aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
               <button
                 type="button"
-                className="ticket-attachments__delete"
+                className="max-w-full cursor-pointer text-left font-medium break-all text-primary hover:underline"
+                onClick={() => handleDownload(a)}
+              >
+                {a.original_filename}
+              </button>
+              <p className="text-sm text-muted-foreground">
+                {formatFileSize(a.file_size_bytes)} &middot;{' '}
+                {UPLOADER_LABELS[a.uploader_type] ?? a.uploader_type} &middot;{' '}
+                {formatDateTime(a.uploaded_at)}
+              </p>
+            </div>
+            {canDelete && a.uploader_type === 'Employee' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-destructive"
                 onClick={() => handleDelete(a)}
                 disabled={deletingId !== null}
+                aria-label={`Delete ${a.original_filename}`}
               >
-                {deletingId === a.id ? 'Deleting...' : 'Delete'}
-              </button>
+                <Trash2 aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  {deletingId === a.id ? 'Deleting...' : 'Delete'}
+                </span>
+              </Button>
             )}
           </li>
         ))}
@@ -195,38 +205,42 @@ export default function TicketAttachments({ ticketNumber, canDelete }: Props) {
   }
 
   return (
-    <section className="ticket-attachments">
-      <h2>Attachments</h2>
-      {list}
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2 className="font-semibold">Attachments</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {list}
 
-      {limitReached ? (
-        <p>You have reached the limit of {MAX_FILES} uploaded files for this ticket.</p>
-      ) : (
-        <form onSubmit={handleUpload} className="ticket-attachments__form">
-          <label htmlFor="attachment-file">Add an attachment</label>
-          <input
-            id="attachment-file"
-            ref={inputRef}
-            type="file"
-            accept={ACCEPT}
-            onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
-            disabled={uploading}
-          />
-          <p className="ticket-attachments__hint">
-            Up to {MAX_FILES} files, 10 MB each. Allowed: PNG, JPG, PDF, TXT,
-            LOG, CSV, DOCX, XLSX.
+        {limitReached ? (
+          <p className="text-sm text-muted-foreground">
+            You have reached the limit of {MAX_FILES} uploaded files for this ticket.
           </p>
-          <button type="submit" disabled={uploading || !file}>
-            {uploading ? 'Uploading...' : 'Upload'}
-          </button>
-        </form>
-      )}
+        ) : (
+          <form onSubmit={handleUpload} className="space-y-2">
+            <Label htmlFor="attachment-file">Add an attachment</Label>
+            <Input
+              id="attachment-file"
+              ref={inputRef}
+              type="file"
+              accept={ACCEPT}
+              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+              disabled={uploading}
+            />
+            <p className="text-sm text-muted-foreground">
+              Up to {MAX_FILES} files, 10 MB each. Allowed: PNG, JPG, PDF, TXT, LOG, CSV, DOCX,
+              XLSX.
+            </p>
+            <Button type="submit" disabled={uploading || !file}>
+              {uploading ? 'Uploading...' : 'Upload'}
+            </Button>
+          </form>
+        )}
 
-      {actionError && (
-        <p className="ticket-attachments__error" role="alert">
-          {actionError}
-        </p>
-      )}
-    </section>
+        {actionError && <ErrorState message={actionError} />}
+      </CardContent>
+    </Card>
   )
 }

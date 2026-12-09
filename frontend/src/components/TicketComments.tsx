@@ -4,7 +4,12 @@ import { addTicketComment, getTicketComments } from '../api/employeePortal'
 import { useEmployee } from '../employeeContext'
 import { formatDateTime } from '../format'
 import type { TicketComment } from '../types/ticket'
-import './TicketComments.css'
+import ErrorState from '@/components/ErrorState'
+import LoadingState from '@/components/LoadingState'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 const AUTHOR_LABELS: Record<string, string> = {
   Employee: 'You',
@@ -75,25 +80,26 @@ export default function TicketComments({ ticketNumber }: Props) {
 
   let list
   if (loading) {
-    list = <p>Loading comments...</p>
+    list = <LoadingState label="Loading comments..." rows={2} />
   } else if (loadError) {
-    list = (
-      <p className="ticket-comments__error" role="alert">
-        {loadError}
-      </p>
-    )
+    list = <ErrorState message={loadError} />
   } else if (comments.length === 0) {
-    list = <p>No comments yet.</p>
+    list = <p className="text-sm text-muted-foreground">No comments yet.</p>
   } else {
     list = (
-      <ul className="ticket-comments__list">
+      <ul className="space-y-3">
         {comments.map((c) => (
-          <li key={c.id} className="ticket-comments__item">
-            <div className="ticket-comments__meta">
-              <strong>{AUTHOR_LABELS[c.author_type] ?? c.author_type}</strong>{' '}
+          <li
+            key={c.id}
+            className={c.author_type === 'Admin' ? 'rounded-lg border bg-muted p-3' : 'rounded-lg border p-3'}
+          >
+            <p className="text-sm text-muted-foreground">
+              <strong className="text-foreground">
+                {AUTHOR_LABELS[c.author_type] ?? c.author_type}
+              </strong>{' '}
               &middot; {formatDateTime(c.created_at)}
-            </div>
-            <p className="ticket-comments__text">{c.comment}</p>
+            </p>
+            <p className="mt-1 break-words whitespace-pre-wrap">{c.comment}</p>
           </li>
         ))}
       </ul>
@@ -101,30 +107,32 @@ export default function TicketComments({ ticketNumber }: Props) {
   }
 
   return (
-    <section className="ticket-comments">
-      <h2>Comments</h2>
-      {list}
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2 className="font-semibold">Comments</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {list}
 
-      <form onSubmit={handleSubmit} className="ticket-comments__form">
-        <label htmlFor="new-comment">Add a comment</label>
-        <textarea
-          id="new-comment"
-          rows={3}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          required
-          maxLength={2000}
-          disabled={submitting}
-        />
-        {postError && (
-          <p className="ticket-comments__error" role="alert">
-            {postError}
-          </p>
-        )}
-        <button type="submit" disabled={submitting || text.trim() === ''}>
-          {submitting ? 'Posting...' : 'Post comment'}
-        </button>
-      </form>
-    </section>
+        <form onSubmit={handleSubmit} className="space-y-2">
+          <Label htmlFor="new-comment">Add a comment</Label>
+          <Textarea
+            id="new-comment"
+            rows={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            required
+            maxLength={2000}
+            disabled={submitting}
+          />
+          {postError && <ErrorState message={postError} />}
+          <Button type="submit" disabled={submitting || text.trim() === ''}>
+            {submitting ? 'Posting...' : 'Post comment'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
