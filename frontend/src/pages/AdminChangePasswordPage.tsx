@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom'
 import { useAdmin } from '../adminContext'
 import { changeOwnPassword } from '../api/adminPortal'
 import { ApiError } from '../api/client'
-import './AdminAccountsPage.css'
+import ErrorState from '../components/ErrorState'
+import PageHeader from '../components/PageHeader'
+import SuccessNotice from '../components/SuccessNotice'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 // Convenience checks only; the server enforces the real rules
 const MIN_PASSWORD = 8
@@ -60,16 +64,16 @@ export default function AdminChangePasswordPage() {
   }
 
   return (
-    <div className="admin-accounts">
-      <h1>Change my password</h1>
-      <p className="admin-accounts__hint">
-        Your other sessions will be signed out. This one stays signed in.
-      </p>
+    <div className="max-w-md">
+      <PageHeader
+        title="Change my password"
+        description="Your other sessions will be signed out. This one stays signed in."
+      />
 
-      <form className="admin-accounts__form-narrow" onSubmit={handleSubmit}>
-        <label className="admin-accounts__field">
+      <form className="space-y-4 rounded-xl border bg-card p-4" onSubmit={handleSubmit}>
+        <label className="block space-y-1 text-sm font-medium">
           <span>Current password</span>
-          <input
+          <Input
             type="password"
             autoComplete="current-password"
             value={current}
@@ -78,9 +82,9 @@ export default function AdminChangePasswordPage() {
             disabled={busy}
           />
         </label>
-        <label className="admin-accounts__field">
+        <label className="block space-y-1 text-sm font-medium">
           <span>New password (8 to 128 characters)</span>
-          <input
+          <Input
             type="password"
             autoComplete="new-password"
             value={next}
@@ -89,9 +93,9 @@ export default function AdminChangePasswordPage() {
             disabled={busy}
           />
         </label>
-        <label className="admin-accounts__field">
+        <label className="block space-y-1 text-sm font-medium">
           <span>Confirm new password</span>
-          <input
+          <Input
             type="password"
             autoComplete="new-password"
             value={confirm}
@@ -101,27 +105,20 @@ export default function AdminChangePasswordPage() {
           />
         </label>
 
-        {error && (
-          <p className="admin-accounts__error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <ErrorState message={error} />}
         {done && (
-          <p className="admin-accounts__notice" role="status">
-            Your password was changed. Your other sessions were signed out.
-          </p>
+          <SuccessNotice>Your password was changed. Your other sessions were signed out.</SuccessNotice>
         )}
 
-        <button
-          type="submit"
-          disabled={busy || current === '' || next === '' || confirm === ''}
-        >
+        <Button type="submit" disabled={busy || current === '' || next === '' || confirm === ''}>
           {busy ? 'Saving...' : 'Change password'}
-        </button>
+        </Button>
       </form>
 
-      <p>
-        <Link to="/admin/admins">Back to administrators</Link>
+      <p className="mt-4 text-sm">
+        <Link to="/admin/admins" className="text-primary hover:underline">
+          Back to administrators
+        </Link>
       </p>
     </div>
   )
