@@ -112,6 +112,8 @@ serviceDesk_TS/
 │   ├── create_admin.py              command line: create an administrator
 │   ├── reset_admin_password.py      command line: reset a password (signs that admin out)
 │   ├── alembic.ini
+│   ├── Dockerfile                   backend image (runs migrations, then uvicorn)
+│   ├── .dockerignore
 │   ├── pyproject.toml
 │   ├── uv.lock
 │   ├── .python-version
@@ -145,6 +147,9 @@ serviceDesk_TS/
 │   ├── index.html                   sets the theme before React loads
 │   ├── components.json              shadcn settings
 │   ├── vite.config.ts               dev server proxy: /api → http://127.0.0.1:8000
+│   ├── Dockerfile                   builds the frontend and serves it with Nginx
+│   ├── nginx.conf                   Nginx: static files, /api proxy, 11m upload limit, login rate limit
+│   ├── .dockerignore
 │   ├── package.json
 │   ├── package-lock.json
 │   ├── eslint.config.js
@@ -152,7 +157,9 @@ serviceDesk_TS/
 │   ├── .gitignore
 │   └── README.md
 │
-├── docker-compose.yml               PostgreSQL service
+├── docker-compose.yml               PostgreSQL service (development)
+├── docker-compose.deploy.yml        test and production stack: PostgreSQL, backend, Nginx
+├── .env.example                     template for .env on the test or production server
 ├── .env                             Docker Compose variables (not committed)
 ├── .gitignore
 └── CLAUDE.md
@@ -607,6 +614,28 @@ Build frontend:
 ```bash
 npm run build
 ```
+
+---
+### Test and production server (Docker Compose)
+
+Runs PostgreSQL, the backend and Nginx (which serves the built frontend and passes `/api/` to the backend). Only Nginx is reachable from outside; PostgreSQL and the backend are not published.
+
+On the server, from the project root:
+
+```bash
+cp .env.example .env        # then set POSTGRES_PASSWORD (letters and digits only)
+docker compose up -d --build
+docker compose ps
+docker compose logs backend --tail 30
+```
+
+- `.env.example` sets `COMPOSE_FILE=docker-compose.deploy.yml`, so plain `docker compose` uses the deployment file on the server. Do not put that line in the `.env` on the development Mac.
+- The backend applies the Alembic migrations each time it starts (`alembic upgrade head`), then starts uvicorn with `--proxy-headers`.
+- Nginx overwrites `X-Forwarded-For` with the real client address; login rate limiting depends on it. Keep the backend port unpublished.
+- Data lives in two Docker volumes: `pg_data` (database) and `attachments` (uploaded files). Back up both. `docker compose down` keeps them; `docker compose down -v` deletes them, so never use `-v` unintentionally.
+- First administrator: `docker compose exec backend python create_admin.py`. Password reset: `docker compose exec backend python reset_admin_password.py`.
+- Update to a new version: `git pull`, then `docker compose up -d --build`.
+- HTTP only for now. For HTTPS set `COOKIE_SECURE=true` and add a certificate to Nginx.
 
 ---
 ### Administrator accounts (command line)
