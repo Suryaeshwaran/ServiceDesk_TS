@@ -12,7 +12,24 @@ import {
 import { ApiError } from '../api/client'
 import { formatDateTime } from '../format'
 import type { AdminAccountItem } from '../types/admin'
-import './AdminAccountsPage.css'
+import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
+import LoadingState from '../components/LoadingState'
+import PageHeader from '../components/PageHeader'
+import SectionCard from '../components/SectionCard'
+import SuccessNotice from '../components/SuccessNotice'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 function describe(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
@@ -219,278 +236,316 @@ export default function AdminAccountsPage() {
     }
   }
 
+  function resetForm(a: AdminAccountItem, rowBusy: boolean) {
+    return (
+      <form
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-end"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void handleReset(a)
+        }}
+      >
+        <label className="space-y-1 text-sm font-medium">
+          <span>New password for {a.full_name}</span>
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={resetPassword}
+            maxLength={128}
+            onChange={(e) => setResetPassword(e.target.value)}
+            disabled={rowBusy}
+          />
+        </label>
+        <label className="space-y-1 text-sm font-medium">
+          <span>Confirm new password</span>
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={resetConfirm}
+            maxLength={128}
+            onChange={(e) => setResetConfirm(e.target.value)}
+            disabled={rowBusy}
+          />
+        </label>
+        <Button type="submit" disabled={rowBusy || resetPassword === '' || resetConfirm === ''}>
+          {rowBusy ? 'Resetting...' : 'Reset password'}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setResetId(null)} disabled={rowBusy}>
+          Cancel
+        </Button>
+        <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">
+          8 to 128 characters. They are signed out everywhere.
+        </p>
+      </form>
+    )
+  }
+
+  function nameCell(a: AdminAccountItem, rowBusy: boolean) {
+    if (editingId === a.id) {
+      return (
+        <Input
+          aria-label="Full name"
+          value={editName}
+          maxLength={150}
+          onChange={(e) => setEditName(e.target.value)}
+          disabled={rowBusy}
+        />
+      )
+    }
+    return (
+      <span className="font-medium break-words">
+        {a.full_name}
+        {a.id === me.id && (
+          <Badge variant="outline" className="ml-2 align-middle">
+            You
+          </Badge>
+        )}
+      </span>
+    )
+  }
+
+  function statusBadge(a: AdminAccountItem) {
+    return a.is_active ? (
+      <Badge variant="outline">Active</Badge>
+    ) : (
+      <Badge variant="secondary">Inactive</Badge>
+    )
+  }
+
+  function activeTickets(a: AdminAccountItem) {
+    return `${a.active_ticket_count}${
+      !a.is_active && a.active_ticket_count > 0 ? ' (still assigned)' : ''
+    }`
+  }
+
+  function actions(a: AdminAccountItem, rowBusy: boolean) {
+    const isMe = a.id === me.id
+    if (editingId === a.id) {
+      return (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => handleSaveName(a)}
+            disabled={rowBusy || editName.trim() === ''}
+          >
+            {rowBusy ? 'Saving...' : 'Save'}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setEditingId(null)}
+            disabled={rowBusy}
+          >
+            Cancel
+          </Button>
+        </>
+      )
+    }
+    return (
+      <>
+        <Button type="button" size="sm" variant="outline" onClick={() => startEdit(a)} disabled={busy}>
+          Rename
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => handleToggle(a)}
+          disabled={busy || isMe}
+          title={isMe ? 'You cannot deactivate your own account' : undefined}
+        >
+          {rowBusy ? 'Working...' : a.is_active ? 'Deactivate' : 'Reactivate'}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => startReset(a)}
+          disabled={busy || isMe}
+          title={isMe ? 'Use Change my password to change your own password' : undefined}
+        >
+          Reset password
+        </Button>
+      </>
+    )
+  }
+
   let body
   if (loading) {
-    body = <p>Loading administrators...</p>
+    body = <LoadingState label="Loading administrators..." rows={4} />
   } else if (loadError) {
-    body = (
-      <p className="admin-accounts__error" role="alert">
-        {loadError}
-      </p>
-    )
+    body = <ErrorState message={loadError} />
+  } else if (admins.length === 0) {
+    body = <EmptyState title="No administrators yet" />
   } else {
     const activeCount = admins.filter((a) => a.is_active).length
 
     body = (
       <>
-        <p className="admin-accounts__hint">
+        <p className="m-0 mb-3 text-sm text-muted-foreground">
           {admins.length} administrators, {activeCount} active.
         </p>
 
-        <div className="admin-accounts__table-wrap">
-          <table className="admin-accounts__table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Administrator ID</th>
-                <th>Status</th>
-                <th>Last sign-in</th>
-                <th>Active tickets</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {admins.map((a) => {
-                const isMe = a.id === me.id
-                const editing = editingId === a.id
-                const resetting = resetId === a.id
-                const rowBusy = busyId === a.id
+        <ul className="m-0 list-none space-y-3 p-0 xl:hidden">
+          {admins.map((a) => {
+            const rowBusy = busyId === a.id
+            return (
+              <li
+                key={a.id}
+                className={cn(
+                  'space-y-3 rounded-xl border bg-card p-4 text-left',
+                  !a.is_active && 'text-muted-foreground',
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">{nameCell(a, rowBusy)}</div>
+                  {statusBadge(a)}
+                </div>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-muted-foreground">Administrator ID</dt>
+                  <dd className="m-0 break-words">{a.admin_id}</dd>
+                  <dt className="text-muted-foreground">Last sign-in</dt>
+                  <dd className="m-0">{a.last_login_at ? formatDateTime(a.last_login_at) : 'Never'}</dd>
+                  <dt className="text-muted-foreground">Active tickets</dt>
+                  <dd className="m-0">{activeTickets(a)}</dd>
+                </dl>
+                {resetId === a.id ? (
+                  resetForm(a, rowBusy)
+                ) : (
+                  <div className="flex flex-wrap gap-2">{actions(a, rowBusy)}</div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
 
+        <div className="hidden rounded-xl border bg-card xl:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Administrator ID</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Last sign-in</TableHead>
+                <TableHead>Active tickets</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {admins.map((a) => {
+                const rowBusy = busyId === a.id
                 return (
                   <Fragment key={a.id}>
-                    <tr className={a.is_active ? '' : 'admin-accounts__row--inactive'}>
-                      <td>
-                        {editing ? (
-                          <input
-                            aria-label="Full name"
-                            value={editName}
-                            maxLength={150}
-                            onChange={(e) => setEditName(e.target.value)}
-                            disabled={rowBusy}
-                          />
-                        ) : (
-                          <>
-                            {a.full_name}
-                            {isMe && <span className="admin-accounts__you">You</span>}
-                          </>
-                        )}
-                      </td>
-                      <td>{a.admin_id}</td>
-                      <td>{a.is_active ? 'Active' : 'Inactive'}</td>
-                      <td>
-                        {a.last_login_at ? formatDateTime(a.last_login_at) : 'Never'}
-                      </td>
-                      <td>
-                        {a.active_ticket_count}
-                        {!a.is_active && a.active_ticket_count > 0
-                          ? ' (still assigned)'
-                          : ''}
-                      </td>
-                      <td>
-                        <div className="admin-accounts__actions">
-                          {editing ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleSaveName(a)}
-                                disabled={rowBusy || editName.trim() === ''}
-                              >
-                                {rowBusy ? 'Saving...' : 'Save'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingId(null)}
-                                disabled={rowBusy}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => startEdit(a)}
-                                disabled={busy}
-                              >
-                                Rename
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggle(a)}
-                                disabled={busy || isMe}
-                                title={
-                                  isMe ? 'You cannot deactivate your own account' : undefined
-                                }
-                              >
-                                {rowBusy
-                                  ? 'Working...'
-                                  : a.is_active
-                                    ? 'Deactivate'
-                                    : 'Reactivate'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => startReset(a)}
-                                disabled={busy || isMe}
-                                title={
-                                  isMe
-                                    ? 'Use Change my password to change your own password'
-                                    : undefined
-                                }
-                              >
-                                Reset password
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+                    <TableRow className={a.is_active ? '' : 'text-muted-foreground'}>
+                      <TableCell className="min-w-44 whitespace-normal">{nameCell(a, rowBusy)}</TableCell>
+                      <TableCell>{a.admin_id}</TableCell>
+                      <TableCell>{statusBadge(a)}</TableCell>
+                      <TableCell>{a.last_login_at ? formatDateTime(a.last_login_at) : 'Never'}</TableCell>
+                      <TableCell>{activeTickets(a)}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-2">{actions(a, rowBusy)}</div>
+                      </TableCell>
+                    </TableRow>
 
-                    {resetting && (
-                      <tr>
-                        <td colSpan={6}>
-                          <form
-                            className="admin-accounts__reset"
-                            onSubmit={(e) => {
-                              e.preventDefault()
-                              void handleReset(a)
-                            }}
-                          >
-                            <label className="admin-accounts__field">
-                              <span>New password for {a.full_name}</span>
-                              <input
-                                type="password"
-                                autoComplete="new-password"
-                                value={resetPassword}
-                                maxLength={128}
-                                onChange={(e) => setResetPassword(e.target.value)}
-                                disabled={rowBusy}
-                              />
-                            </label>
-                            <label className="admin-accounts__field">
-                              <span>Confirm new password</span>
-                              <input
-                                type="password"
-                                autoComplete="new-password"
-                                value={resetConfirm}
-                                maxLength={128}
-                                onChange={(e) => setResetConfirm(e.target.value)}
-                                disabled={rowBusy}
-                              />
-                            </label>
-                            <button
-                              type="submit"
-                              disabled={
-                                rowBusy || resetPassword === '' || resetConfirm === ''
-                              }
-                            >
-                              {rowBusy ? 'Resetting...' : 'Reset password'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setResetId(null)}
-                              disabled={rowBusy}
-                            >
-                              Cancel
-                            </button>
-                            <p className="admin-accounts__hint">
-                              8 to 128 characters. They are signed out everywhere.
-                            </p>
-                          </form>
-                        </td>
-                      </tr>
+                    {resetId === a.id && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="whitespace-normal">
+                          {resetForm(a, rowBusy)}
+                        </TableCell>
+                      </TableRow>
                     )}
                   </Fragment>
                 )
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </>
     )
   }
 
   return (
-    <div className="admin-accounts">
-      <h1>Administrators</h1>
-      <p className="admin-accounts__hint">
-        Every administrator has the same access. Accounts cannot be deleted,
-        only deactivated. At least one administrator always stays active.{' '}
-        <Link to="/admin/account/password">Change my password</Link>
-      </p>
+    <div className="space-y-4">
+      <PageHeader
+        title="Administrators"
+        description="Every administrator has the same access. Accounts cannot be deleted, only deactivated. At least one administrator always stays active."
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/admin/account/password">Change my password</Link>
+          </Button>
+        }
+      />
 
-      <form className="admin-accounts__add" onSubmit={handleAdd}>
-        <label className="admin-accounts__field">
-          <span>Administrator ID</span>
-          <input
-            value={newId}
-            maxLength={50}
-            autoComplete="off"
-            onChange={(e) => setNewId(e.target.value)}
-            disabled={adding}
-          />
-        </label>
-        <label className="admin-accounts__field">
-          <span>Full name</span>
-          <input
-            value={newName}
-            maxLength={150}
-            autoComplete="off"
-            onChange={(e) => setNewName(e.target.value)}
-            disabled={adding}
-          />
-        </label>
-        <label className="admin-accounts__field">
-          <span>Initial password</span>
-          <input
-            type="password"
-            value={newPassword}
-            maxLength={128}
-            autoComplete="new-password"
-            onChange={(e) => setNewPassword(e.target.value)}
-            disabled={adding}
-          />
-        </label>
-        <label className="admin-accounts__field">
-          <span>Confirm password</span>
-          <input
-            type="password"
-            value={newConfirm}
-            maxLength={128}
-            autoComplete="new-password"
-            onChange={(e) => setNewConfirm(e.target.value)}
-            disabled={adding}
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={
-            busy ||
-            newId.trim() === '' ||
-            newName.trim() === '' ||
-            newPassword === '' ||
-            newConfirm === ''
-          }
-        >
-          {adding ? 'Adding...' : 'Add administrator'}
-        </button>
-        <p className="admin-accounts__hint admin-accounts__add-hint">
-          ID: 3 to 50 letters, digits, dots, hyphens or underscores. Password: 8
-          to 128 characters. Give the password to the person privately; they can
-          change it themselves afterwards.
-        </p>
-      </form>
+      <SectionCard title="Add an administrator">
+        <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" onSubmit={handleAdd}>
+          <label className="space-y-1 text-sm font-medium">
+            <span>Administrator ID</span>
+            <Input
+              value={newId}
+              maxLength={50}
+              autoComplete="off"
+              onChange={(e) => setNewId(e.target.value)}
+              disabled={adding}
+            />
+          </label>
+          <label className="space-y-1 text-sm font-medium">
+            <span>Full name</span>
+            <Input
+              value={newName}
+              maxLength={150}
+              autoComplete="off"
+              onChange={(e) => setNewName(e.target.value)}
+              disabled={adding}
+            />
+          </label>
+          <label className="space-y-1 text-sm font-medium">
+            <span>Initial password</span>
+            <Input
+              type="password"
+              value={newPassword}
+              maxLength={128}
+              autoComplete="new-password"
+              onChange={(e) => setNewPassword(e.target.value)}
+              disabled={adding}
+            />
+          </label>
+          <label className="space-y-1 text-sm font-medium">
+            <span>Confirm password</span>
+            <Input
+              type="password"
+              value={newConfirm}
+              maxLength={128}
+              autoComplete="new-password"
+              onChange={(e) => setNewConfirm(e.target.value)}
+              disabled={adding}
+            />
+          </label>
+          <div className="sm:col-span-2 xl:col-span-4">
+            <Button
+              type="submit"
+              disabled={
+                busy ||
+                newId.trim() === '' ||
+                newName.trim() === '' ||
+                newPassword === '' ||
+                newConfirm === ''
+              }
+            >
+              {adding ? 'Adding...' : 'Add administrator'}
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground sm:col-span-2 xl:col-span-4">
+            ID: 3 to 50 letters, digits, dots, hyphens or underscores. Password: 8
+            to 128 characters. Give the password to the person privately; they can
+            change it themselves afterwards.
+          </p>
+        </form>
+      </SectionCard>
 
-      {notice && (
-        <p className="admin-accounts__notice" role="status">
-          {notice}
-        </p>
-      )}
-      {actionError && (
-        <p className="admin-accounts__error" role="alert">
-          {actionError}
-        </p>
-      )}
+      {notice && <SuccessNotice>{notice}</SuccessNotice>}
+      {actionError && <ErrorState message={actionError} />}
 
       {body}
     </div>
