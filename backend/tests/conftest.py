@@ -97,6 +97,9 @@ def _clean_tables(_schema):
     names = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE TABLE {names} RESTART IDENTITY CASCADE"))
+    # Ticket ids restart at 1, so uploaded files are cleared as well
+    for child in Path(_ATTACHMENT_DIR).iterdir():
+        shutil.rmtree(child, ignore_errors=True)
     yield
 
 
