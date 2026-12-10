@@ -619,24 +619,31 @@ npm run build
 ---
 ### Test and production server (Docker Compose)
 
-Runs PostgreSQL, the backend and Nginx (which serves the built frontend and passes `/api/` to the backend). Only Nginx is reachable from outside; PostgreSQL and the backend are not published.
+Runs PostgreSQL, the backend and Nginx (which serves the built frontend and passes `/api/` to the backend). Only Nginx is reachable from outside; PostgreSQL and the backend are not published. The test environment is an Ubuntu 26.04 VM (x86_64, Docker and Docker Compose installed), reached over plain HTTP on the local network.
 
-On the server, from the project root:
+First-time setup, from the project root on the server:
 
-```bash
-cp .env.example .env        # then set POSTGRES_PASSWORD (letters and digits only)
-docker compose up -d --build
-docker compose ps
-docker compose logs backend --tail 30
-```
+1. `git clone <repo-url> serviceDesk_TS`, then `cd serviceDesk_TS`.
+2. `cp .env.example .env`, then edit `.env`: set `POSTGRES_PASSWORD` (letters and digits only). Keep `COMPOSE_FILE=docker-compose.deploy.yml` so plain `docker compose` uses the deployment file. Do not put that line in the `.env` on the development Mac.
+3. `docker compose up -d --build`, then `docker compose ps`. All three services should become `healthy`. The backend applies the Alembic migrations on every start (`alembic upgrade head`).
+4. `docker compose exec backend python seed_reference_data.py` once on a fresh database. It adds the Administrator role and the 8 default categories; it is safe to repeat and never changes existing data.
+5. `docker compose exec backend python create_admin.py` to create the first administrator.
+6. Open `http://<server address>` in a browser (`hostname -I` shows the address).
 
-- `.env.example` sets `COMPOSE_FILE=docker-compose.deploy.yml`, so plain `docker compose` uses the deployment file on the server. Do not put that line in the `.env` on the development Mac.
-- If downloads from pypi.org are very slow, set `PYPI_INDEX_URL` in `.env` to a nearer mirror (for example `https://pypi.tuna.tsinghua.edu.cn/simple`). Package versions and hashes still come from `uv.lock`.
-- The backend applies the Alembic migrations each time it starts (`alembic upgrade head`), then starts uvicorn with `--proxy-headers`.
-- Nginx overwrites `X-Forwarded-For` with the real client address; login rate limiting depends on it. Keep the backend port unpublished.
-- Data lives in two Docker volumes: `pg_data` (database) and `attachments` (uploaded files). Back up both. `docker compose down` keeps them; `docker compose down -v` deletes them, so never use `-v` unintentionally.
-- Fresh database: run `docker compose exec backend python seed_reference_data.py` once (adds the Administrator role and the 8 default categories; safe to repeat, never changes existing data). Then create the first administrator: `docker compose exec backend python create_admin.py`. Password reset: `docker compose exec backend python reset_admin_password.py`.
+Daily use:
+
+- Start and stop: `docker compose up -d` and `docker compose down`. `docker compose down -v` deletes the database and the uploaded files, so never use `-v` unintentionally.
+- Logs and status: `docker compose ps`, `docker compose logs backend --tail 50`.
 - Update to a new version: `git pull`, then `docker compose up -d --build`.
+- Administrator password reset: `docker compose exec backend python reset_admin_password.py`.
+- Data lives in two Docker volumes, `pg_data` (database) and `attachments` (uploaded files). Back up both.
+
+Notes:
+
+- Nginx overwrites `X-Forwarded-For` with the real client address; login rate limiting depends on it. Keep the backend port unpublished.
+- Nginx also limits sign-in requests (30 per minute per address) and uploads (`client_max_body_size 11m`).
+- If downloads from pypi.org are very slow, set `PYPI_INDEX_URL` in `.env` to a nearer mirror (for example `https://pypi.tuna.tsinghua.edu.cn/simple`). Package versions and hashes still come from `uv.lock`.
+- If package downloads hang on a VM, a broken IPv6 route can be the cause. Turn IPv6 off on the VM (`net.ipv6.conf.all.disable_ipv6=1` in `/etc/sysctl.d/`).
 - HTTP only for now. For HTTPS set `COOKIE_SECURE=true` and add a certificate to Nginx.
 
 ---
@@ -889,14 +896,17 @@ Follow this development sequence.
 
 #### Checklist:
 
-- [ ] Nginx client_max_body_size 11m; for /api/. Without it the backend still receives oversized uploads before rejecting them.
+- [x] Nginx client_max_body_size 11m; for /api/. Without it the backend still receives oversized uploads before rejecting them.
+    - Set in `frontend/nginx.conf`. Not yet tested with a file over 11 MB.
 - [ ] Back up ATTACHMENT_DIR, and keep it on a Docker volume.
+    - Done: uploads are on the `attachments` Docker volume and survive a backend restart. Still open: the backup.
 - [ ] Set COOKIE_SECURE=true in production, and set APP_TIMEZONE for the company's real timezone.
 - [ ] Backend tests.
 - [ ] Frontend tests.
 - [ ] Security testing.
 - [ ] Database backup and restore.
-- [ ] Docker deployment.
+- [x] Docker deployment.
+    - Test environment on an Ubuntu VM tested: `docker-compose.deploy.yml` (PostgreSQL, backend, Nginx), login, tickets, attachments and a backend restart all work. See Development Commands for the setup steps. Production is still open.
 - [ ] Linux server setup.
 - [ ] Nginx reverse proxy.
 - [ ] HTTPS configuration.
