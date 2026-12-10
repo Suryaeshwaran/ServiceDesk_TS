@@ -8,6 +8,8 @@ if it is missing, and its tables are emptied before every test.
 """
 
 import os
+import shutil
+import tempfile
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -60,6 +62,9 @@ _create_database_if_missing(TEST_URL)
 # Must be set before database.py is imported anywhere
 os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
 os.environ["COOKIE_SECURE"] = "false"  # the test client talks plain http
+# Uploaded test files go to a temporary folder, never to the real storage
+_ATTACHMENT_DIR = tempfile.mkdtemp(prefix="sd_test_attachments_")
+os.environ["ATTACHMENT_DIR"] = _ATTACHMENT_DIR
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -67,7 +72,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 import models  # noqa: E402,F401  (registers all tables)
 from database import Base, SessionLocal, engine  # noqa: E402
 from main import app  # noqa: E402
-from models import AdminUser, Employee, Role  # noqa: E402
+from models import AdminUser, Employee, Role, Ticket, TicketCategory  # noqa: E402
 from security import hash_password  # noqa: E402
 
 CSRF_HEADERS = {"X-Requested-With": "ServiceDesk"}
@@ -83,6 +88,7 @@ def _schema():
     Base.metadata.create_all(engine)
     yield
     engine.dispose()
+    shutil.rmtree(_ATTACHMENT_DIR, ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)
@@ -175,6 +181,47 @@ def make_employee(db):
         db.add(employee)
         db.commit()
         return employee
+
+    return factory
+
+
+@pytest.fixture
+def make_category(db):
+    def factory(name="Hardware", is_active=True) -> TicketCategory:
+        category = TicketCategory(name=name, is_active=is_active)
+        db.add(category)
+        db.commit()
+        return category
+
+    return factory
+
+
+@pytest.fixture
+def make_ticket(db, make_category):
+    """Insert a ticket straight into the database (no history rows)."""
+    counter = {"n": 0}
+
+    def factory(employee, category=None, **fields) -> Ticket:
+        counter["n"] += 1
+        if category is None:
+            category = (
+                db.query(TicketCategory).first() or make_category()
+            )
+        values = dict(
+            ticket_number=f"TKT-2026-{counter['n']:06d}",
+            employee_id=employee.id,
+            category_id=category.id,
+            subject="Printer is broken",
+            description="It does not print",
+            requested_priority="Medium",
+            priority="Medium",
+            status="Open",
+        )
+        values.update(fields)
+        ticket = Ticket(**values)
+        db.add(ticket)
+        db.commit()
+        return ticket
 
     return factory
 
