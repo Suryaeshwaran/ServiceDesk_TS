@@ -88,6 +88,9 @@ serviceDesk_TS/
 │   │   └── script.py.mako
 │   ├── src/backend/__init__.py      unused `uv init` scaffolding (not part of the app)
 │   │
+│   ├── tests/                       pytest tests
+│   ├── pytest.ini                   Settings for pytest
+│   │
 │   ├── main.py                      FastAPI app, router registration, health endpoints
 │   ├── database.py                  engine, session factory, get_db dependency
 │   ├── models.py                    SQLAlchemy models (12 tables)
@@ -699,6 +702,72 @@ Notes:
 - If package downloads hang on a VM, a broken IPv6 route can be the cause. Turn IPv6 off on the VM (`net.ipv6.conf.all.disable_ipv6=1` in `/etc/sysctl.d/`).
 - HTTP only for now. For HTTPS set `COOKIE_SECURE=true` and add a certificate to Nginx.
 
+### 10.2 Installation on Windows 10 (Docker Desktop)
+
+Tested on a Windows 10 machine with Docker Desktop (WSL 2 option) and the same `docker-compose.deploy.yml` as on Ubuntu. Use it for testing; keep production on Linux (Docker does not support Windows Server editions).
+
+**Mandatory prerequisites**
+
+1. **Windows 10 64-bit, version 22H2 (build 19045).** Docker's install page lists the Pro, Enterprise and Education editions for Windows 10 (Home is not listed). Check with `winver`.
+2. **Hardware virtualization enabled in the BIOS/UEFI**, and at least 8 GB of RAM.
+3. **Git for Windows**, to clone the repository.
+4. **Docker Desktop, installed with the WSL 2 option** (Linux containers).
+   - WSL version 2.1.5 or later (`wsl --version`); the installer turns on the WSL 2 Windows feature.
+   - You do not need to install Ubuntu or any other Linux distribution. Docker Desktop creates its own hidden `docker-desktop` environment; `wsl --list` shows only that.
+   - Restart Windows when the installer asks, then start Docker Desktop and wait until it says it is running. Docker commands do not work until then.
+5. **Licence:** Docker Desktop is free for personal use and for companies with fewer than 250 employees and under USD 10 million annual revenue. Larger companies need a paid subscription.
+
+Reference: Docker's "Install Docker Desktop on Windows" page, https://docs.docker.com/desktop/setup/install/windows-install/
+
+**First-time setup, in PowerShell**
+
+1. Check the tools:
+```powershell
+docker version
+docker compose version
+wsl --list
+```
+
+2. Stop Git from changing line endings (do this before cloning; Windows line endings can break `.env` values and config files):
+```powershell
+git config --global core.autocrlf input
+```
+
+3. Clone the repository and change to the project root:
+```powershell
+git clone <repo-url> serviceDesk_TS
+cd serviceDesk_TS
+```
+
+4. Create and edit `.env`:
+```powershell
+copy .env.example .env
+notepad .env
+```
+- Set `POSTGRES_PASSWORD` (letters and digits only). Keep the `COMPOSE_FILE=docker-compose.deploy.yml` line.
+- If port 80 is already used (IIS and other Windows services often use it), set `HTTP_PORT=8080`.
+- If package downloads are very slow, set `PYPI_INDEX_URL` to a nearer mirror (see the notes in 10.1).
+- Make sure the file is saved as `.env`, not `.env.txt`.
+
+5. Build and start (the first build takes a few minutes), then check that all three services become `healthy`:
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+6. Add the Administrator role and default categories, then create the first administrator:
+```powershell
+docker compose exec backend python seed_reference_data.py
+docker compose exec backend python create_admin.py
+```
+
+7. Open `http://localhost` (or `http://localhost:8080` if you changed `HTTP_PORT`).
+   - From another PC, use `http://<this PC's IP address>:<port>` (`ipconfig` shows the address) and allow that port in Windows Firewall.
+
+**Daily use** is the same as on Ubuntu (section 10.1): `docker compose up -d`, `docker compose down`, `docker compose ps`, `docker compose logs backend --tail 50`, and `git pull` followed by `docker compose up -d --build` to update. Docker Desktop must be running. Never use `docker compose down -v` unintentionally; it deletes the database and the uploaded files.
+
+Not tested: the Hyper-V backend of Docker Desktop (the alternative to WSL 2, Pro and Enterprise only).
+
 ---
 ### Administrator accounts (command line)
 
@@ -959,7 +1028,7 @@ Follow this development sequence.
 - [ ] Security testing.
 - [ ] Database backup and restore.
 - [x] Docker deployment.
-    - Test environment on an Ubuntu VM tested: `docker-compose.deploy.yml` (PostgreSQL, backend, Nginx), login, tickets, attachments and a backend restart all work. See Development Commands for the setup steps. Production is still open.
+    - Test environment on an Ubuntu VM tested: `docker-compose.deploy.yml` (PostgreSQL, backend, Nginx), login, tickets, attachments and a backend restart all work. See Development Commands (10.1) for the setup steps. Also tested on Windows 10 with Docker Desktop (WSL 2), see 10.2. Production is still open.
 - [ ] Linux server setup.
 - [ ] Nginx reverse proxy.
 - [ ] HTTPS configuration.
