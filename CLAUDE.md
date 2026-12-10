@@ -617,25 +617,78 @@ npm run build
 ```
 
 ---
-### Test and production server (Docker Compose)
+## 10.1 Test and Production server (Docker Compose)
 
-Runs PostgreSQL, the backend and Nginx (which serves the built frontend and passes `/api/` to the backend). Only Nginx is reachable from outside; PostgreSQL and the backend are not published. The test environment is an Ubuntu 26.04 VM (x86_64, Docker and Docker Compose installed), reached over plain HTTP on the local network.
+Runs PostgreSQL, the backend and Nginx (which serves the built frontend and passes `/api/` to the backend). Only Nginx is reachable from outside; PostgreSQL and the backend are not published. 
+
+The test environment is an Ubuntu 26.04 VM (x86_64, Docker and Docker Compose installed), reached over plain HTTP on the local network.
 
 First-time setup, from the project root on the server:
 
-1. `git clone <repo-url> serviceDesk_TS`, then `cd serviceDesk_TS`.
-2. `cp .env.example .env`, then edit `.env`: set `POSTGRES_PASSWORD` (letters and digits only). Keep `COMPOSE_FILE=docker-compose.deploy.yml` so plain `docker compose` uses the deployment file. Do not put that line in the `.env` on the development Mac.
-3. `docker compose up -d --build`, then `docker compose ps`. All three services should become `healthy`. The backend applies the Alembic migrations on every start (`alembic upgrade head`).
-4. `docker compose exec backend python seed_reference_data.py` once on a fresh database. It adds the Administrator role and the 8 default categories; it is safe to repeat and never changes existing data.
-5. `docker compose exec backend python create_admin.py` to create the first administrator.
+1. Clone git repo, then change to root directory .
+``` bash
+git clone <repo-url> serviceDesk_TS
+
+cd serviceDesk_TS
+```
+
+2. Setup .env file
+```bash
+cp .env.example .env
+``` 
+- Edit `.env`: set `POSTGRES_PASSWORD` (letters and digits only).
+- Keep `COMPOSE_FILE=docker-compose.deploy.yml` so plain `docker compose` uses the deployment file. 
+- Do not put that line in the `.env` on the development Mac.
+
+3. Build Docker images and start containers.
+```bash
+docker compose up -d --build
+# then check status
+docker compose ps
+```
+- All three services should become `healthy`. 
+- The backend applies the Alembic migrations on every start (`alembic upgrade head`).
+
+4. Add Administrator role and the 8 default categories.
+```bash
+docker compose exec backend python seed_reference_data.py
+```
+- Run once on a fresh database, it is safe to repeat and never changes existing data.
+
+5. Create the first administrator.
+```bash
+docker compose exec backend python create_admin.py
+```
+
 6. Open `http://<server address>` in a browser (`hostname -I` shows the address).
 
-Daily use:
 
-- Start and stop: `docker compose up -d` and `docker compose down`. `docker compose down -v` deletes the database and the uploaded files, so never use `-v` unintentionally.
-- Logs and status: `docker compose ps`, `docker compose logs backend --tail 50`.
-- Update to a new version: `git pull`, then `docker compose up -d --build`.
-- Administrator password reset: `docker compose exec backend python reset_admin_password.py`.
+__Daily use:__
+
+- Start and stop: 
+```bash
+docker compose up -d
+
+docker compose down
+```
+ `docker compose down -v` deletes the database and the uploaded files, so never use `-v` unintentionally.
+- Status and Logs:
+ ```bash
+ docker compose ps 
+ 
+ docker compose logs backend --tail 50
+ ```
+- Update to a new version:
+ ```bash
+ git pull
+ #then 
+ docker compose up -d --build 
+ ```
+- Administrator password reset: 
+```bash
+docker compose exec backend python reset_admin_password.py
+```
+
 - Data lives in two Docker volumes, `pg_data` (database) and `attachments` (uploaded files). Back up both.
 
 Notes:
