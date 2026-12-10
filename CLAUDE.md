@@ -712,9 +712,9 @@ Tested on a Windows 10 machine with Docker Desktop (WSL 2 option) and the same `
 2. **Hardware virtualization enabled in the BIOS/UEFI**, and at least 8 GB of RAM.
 3. **Git for Windows**, to clone the repository.
 4. **Docker Desktop, installed with the WSL 2 option** (Linux containers).
-   - WSL version 2.1.5 or later (`wsl --version`); the installer turns on the WSL 2 Windows feature.
-   - You do not need to install Ubuntu or any other Linux distribution. Docker Desktop creates its own hidden `docker-desktop` environment; `wsl --list` shows only that.
-   - Restart Windows when the installer asks, then start Docker Desktop and wait until it says it is running. Docker commands do not work until then.
+- WSL version 2.1.5 or later (`wsl --version`); the installer turns on the WSL 2 Windows feature.
+- You do not need to install Ubuntu or any other Linux distribution. Docker Desktop creates its own hidden `docker-desktop` environment; `wsl --list` shows only that.
+- Restart Windows when the installer asks, then start Docker Desktop and wait until it says it is running. Docker commands do not work until then.
 5. **Licence:** Docker Desktop is free for personal use and for companies with fewer than 250 employees and under USD 10 million annual revenue. Larger companies need a paid subscription.
 
 Reference: Docker's "Install Docker Desktop on Windows" page, https://docs.docker.com/desktop/setup/install/windows-install/
