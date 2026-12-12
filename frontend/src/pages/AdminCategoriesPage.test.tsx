@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Outlet, Route } from 'react-router-dom'
 import type { AdminOutletContext } from '../adminContext'
-import { emptyResponse, jsonResponse, lastCall, mockFetch } from '../test/http'
+import { jsonResponse, lastCall, mockFetch } from '../test/http'
 import { renderRoutes } from '../test/render'
 import AdminCategoriesPage from './AdminCategoriesPage'
 
