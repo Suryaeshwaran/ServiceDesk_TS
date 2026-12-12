@@ -1023,9 +1023,10 @@ Follow this development sequence.
 - [ ] Back up ATTACHMENT_DIR, and keep it on a Docker volume.
     - Done: uploads are on the `attachments` Docker volume and survive a backend restart. Still open: the backup.
 - [ ] Set COOKIE_SECURE=true in production, and set APP_TIMEZONE for the company's real timezone.
-- [x] Backend tests: 267 passing (uv run pytest). Admin routers still to do.
-- [x] Frontend tests: 140 passing (npm test). Employee and admin pages still to do.
-- [ ] Security testing.
+- [x] Backend tests: 673 passing (uv run pytest).
+- [x] Frontend tests: 481 passing (npm test).
+- [x] Security testing.
+    - Accepted risks: plain HTTP on the LAN, no virus scanning.
 - [ ] Database backup and restore.
 - [x] Docker deployment.
     - Test environment on an Ubuntu VM tested: `docker-compose.deploy.yml` (PostgreSQL, backend, Nginx), login, tickets, attachments and a backend restart all work. See Development Commands (10.1) for the setup steps. Also tested on Windows 10 with Docker Desktop (WSL 2), see 10.2. Production is still open.

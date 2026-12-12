@@ -25,11 +25,11 @@ def payload(category_id, **over):
 # ---------- categories ----------
 
 
-def test_categories_list_only_active_in_id_order(client, make_category):
+def test_categories_list_only_active_in_id_order(employee_client, make_category):
     make_category("Hardware")
     make_category("Retired", is_active=False)
     make_category("Software")
-    names = [c["name"] for c in client.get(CATS).json()]
+    names = [c["name"] for c in employee_client.get(CATS).json()]
     assert names == ["Hardware", "Software"]
 
 

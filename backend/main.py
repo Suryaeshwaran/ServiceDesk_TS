@@ -2,6 +2,9 @@ from sqlalchemy import text
 from database import engine
 from fastapi import FastAPI
 from admin_auth import router as admin_auth_router
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from employee_auth import router as employee_auth_router
 from employee_portal import router as employee_portal_router
 from admin_tickets import router as admin_tickets_router
@@ -46,3 +49,7 @@ def db_health():
 
     except Exception as e:
         return {"database": "error", "detail": str(e)}
+
+@app.exception_handler(DataError)
+def data_error_handler(request: Request, exc: DataError):
+    return JSONResponse(status_code=422, content={"detail": "Invalid characters in input"})
