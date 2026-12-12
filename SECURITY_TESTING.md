@@ -18,7 +18,7 @@ Mac Dev = `cd backend`, then `uv run pytest <file> -v`. VM = Ubuntu test stack (
 
 ## Findings
 
-| # | Stage | Finding | Severity | Fix / decision | Status |
+| ### | Stage | Finding | Severity | Fix / decision | Status |
 | --- | --- | --- | --- | --- | --- |
 | F-1 | 1 | `GET /api/employee/categories` works without login | Low | Fixed: `list_categories` in `employee_portal.py` now needs an employee session; removed from PUBLIC in `test_security_authz.py`; old test switched to `employee_client` | Fixed |
 | F-2 | 5 | A NUL character (`\x00`) in any text field or in a ticket number in the URL makes PostgreSQL reject it and the API returns 500 | Low | Fixed: `DataError` handler in `main.py` returns 422 | Fixed |
