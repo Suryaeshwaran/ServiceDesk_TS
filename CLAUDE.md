@@ -768,6 +768,58 @@ docker compose exec backend python create_admin.py
 
 Not tested: the Hyper-V backend of Docker Desktop (the alternative to WSL 2, Pro and Enterprise only).
 
+### 10.3 Backup and restore
+
+Scripts in the project root:
+
+| Script | Platform | Use |
+| --- | --- | --- |
+| `backup.sh`, `restore.sh` | Ubuntu (production-like) | real backups and restores |
+| `backup.ps1`, `restore.ps1` | Windows 10 + Docker Desktop | testing only |
+
+**What is backed up** (one pair of files per run, timestamped):
+
+- Database: `db-<timestamp>.dump` (PostgreSQL custom format, checked after writing).
+- Attachments: `attachments-<timestamp>.tar.gz` (the `attachments` Docker volume).
+- `.env` is not included. Keep a copy somewhere safe by hand; without it the stack cannot be rebuilt.
+
+**Where:** Ubuntu `~/servicedesk-backups` (folder `700`, files `600`). Windows `C:\servicedesk-backups`.
+**Retention:** 14 days (older files are deleted at the end of each backup).
+**Schedule (Ubuntu):** cron, every day at 14:00, VM timezone `Asia/Kolkata`. Log: `~/servicedesk-backups/backup.log`.
+**Off-site copy:** not decided yet. When it is, add one line after the backup (for example `rsync -a ~/servicedesk-backups/ user@host:/path/`).
+
+Run a backup by hand:
+
+```bash
+./backup.sh                                                    # Ubuntu
+powershell -ExecutionPolicy Bypass -File .\backup.ps1          # Windows
+```
+
+Restore (this REPLACES the database and the attachments; type `RESTORE` to confirm):
+
+```bash
+./restore.sh latest                                            # Ubuntu
+./restore.sh <db-file.dump> <attachments-file.tar.gz>
+powershell -ExecutionPolicy Bypass -File .\restore.ps1 -Latest # Windows
+```
+To Restore selected file from backup:
+```bash
+# Ubuntu
+./restore.sh ~/servicedesk-backups/db-<stamp>.dump ~/servicedesk-backups/attachments-<stamp>.tar.gz     
+
+# Windows
+powershell -ExecutionPolicy Bypass -File .\restore.ps1 -Db C:\servicedesk-backups\db-<stamp>.dump -Files C:\servicedesk-backups\attachments-<stamp>.tar.gz                                                       
+```
+
+Notes:
+
+- Each restore first takes a safety copy of the current state (files starting with `prerestore-`).
+- After a restore, check: admin login, an old ticket, an old attachment, an employee login.
+- Backups restore across platforms: Ubuntu to Windows and Windows to Ubuntu were both tested.
+- Test a restore once a month and write the date here: last restore test 2026-12-13.
+- Backups contain password hashes, tickets and uploads; keep them private and encrypt any off-site copy.
+- Never use `docker compose down -v` (it deletes the database and the uploaded files).
+
 ---
 ### Administrator accounts (command line)
 
@@ -1020,14 +1072,15 @@ Follow this development sequence.
 
 - [x] Nginx client_max_body_size 11m; for /api/. Without it the backend still receives oversized uploads before rejecting them.
     - Set in `frontend/nginx.conf`. Not yet tested with a file over 11 MB.
-- [ ] Back up ATTACHMENT_DIR, and keep it on a Docker volume.
-    - Done: uploads are on the `attachments` Docker volume and survive a backend restart. Still open: the backup.
+- [x] Back up ATTACHMENT_DIR, and keep it on a Docker volume.
+    - Done: uploads are on the `attachments` Docker volume. Backed up by backup.sh / backup.ps1 (see 10.3).
 - [ ] Set COOKIE_SECURE=true in production, and set APP_TIMEZONE for the company's real timezone.
 - [x] Backend tests: 673 passing (uv run pytest).
 - [x] Frontend tests: 481 passing (npm test).
 - [x] Security testing.
-    - Accepted risks: plain HTTP on the LAN, no virus scanning.
-- [ ] Database backup and restore.
+    - Accepted risks: plain HTTP on the LAN, no virus scanning.(see SECURITY_TESTING.md)
+- [x] Database backup and restore.
+    - Tested on Ubuntu, on Windows, and across both (see 10.3).
 - [x] Docker deployment.
     - Test environment on an Ubuntu VM tested: `docker-compose.deploy.yml` (PostgreSQL, backend, Nginx), login, tickets, attachments and a backend restart all work. See Development Commands (10.1) for the setup steps. Also tested on Windows 10 with Docker Desktop (WSL 2), see 10.2. Production is still open.
 - [ ] Linux server setup.
