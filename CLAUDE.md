@@ -88,7 +88,7 @@ serviceDesk_TS/
 │   │   └── script.py.mako
 │   ├── src/backend/__init__.py      unused `uv init` scaffolding (not part of the app)
 │   │
-│   ├── tests/                       pytest tests
+│   ├── tests/                       pytest tests, test_security_*.py
 │   ├── pytest.ini                   Settings for pytest
 │   │
 │   ├── main.py                      FastAPI app, router registration, health endpoints
@@ -161,6 +161,8 @@ serviceDesk_TS/
 │   ├── .gitignore
 │   └── README.md
 │
+├── backup.sh, restore.sh            Backup & Restore scripts Linux
+├── backup.ps1, restore.ps1          Backup & Restore scripts Windows
 ├── docker-compose.yml               PostgreSQL service (development)
 ├── docker-compose.deploy.yml        test and production stack: PostgreSQL, backend, Nginx
 ├── .env.example                     template for .env on the test or production server
@@ -295,7 +297,7 @@ Administrator authentication must follow these requirements:
 - Login rate limiting.
 - Backend authorization on every protected endpoint.
 - Role-based access control.
-- HTTPS in production.
+- HTTPS is not used for the LAN deployment (decision 2026-12-13: installing a private CA on every PC is not practical). COOKIE_SECURE stays false. Revisit HTTPS if the app is ever exposed beyond the LAN or the company gets a Windows domain.
 - Audit logging for security-sensitive operations.
 
 Do not rely on hiding frontend controls as an authorization mechanism.
@@ -872,6 +874,7 @@ Follow these rules whenever making changes.
 - Validate input on the backend.
 - Use transactions for operations involving multiple database changes.
 - Never expose password hashes or session tokens through API responses.
+- A DataError handler in main.py turns database data errors (for example a NUL character in text) into a 422 response.
 
 ### Frontend
 
@@ -1071,7 +1074,7 @@ Follow this development sequence.
 #### Checklist:
 
 - [x] Nginx client_max_body_size 11m; for /api/. Without it the backend still receives oversized uploads before rejecting them.
-    - Set in `frontend/nginx.conf`. Not yet tested with a file over 11 MB.
+    - Set in `frontend/nginx.conf`. Tested: 413 on the Ubuntu VM.
 - [x] Back up ATTACHMENT_DIR, and keep it on a Docker volume.
     - Done: uploads are on the `attachments` Docker volume. Backed up by backup.sh / backup.ps1 (see 10.3).
 - [x] Backend tests: 673 passing (uv run pytest).
@@ -1079,12 +1082,15 @@ Follow this development sequence.
 - [x] Security testing.
     - Accepted risks: plain HTTP on the LAN, no virus scanning.(see SECURITY_TESTING.md)
 - [x] Database backup and restore.
-    - Tested on Ubuntu, on Windows, and across both (see 10.3).
+    - Tested on Ubuntu, on Windows, and across both (see 10.3). Nightly cron at 14:00 on Ubuntu. Off-site copy not decided.
 - [x] Docker deployment.
     - Test environment on an Ubuntu VM tested: `docker-compose.deploy.yml` (PostgreSQL, backend, Nginx), login, tickets, attachments and a backend restart all work. See Development Commands (10.1) for the setup steps. Also tested on Windows 10 with Docker Desktop (WSL 2), see 10.2. Production is still open.
-- [ ] Nginx reverse proxy.
+- [x] Nginx reverse proxy.
+    - Reviewed: headers, rate limits, web restarts with the backend.
 - [ ] HTTPS configuration.
+    - Not used (decision 2026-12-13)
 - [ ] Set COOKIE_SECURE=true in production, and set APP_TIMEZONE for the company's real timezone.
+    - COOKIE_SECURE and APP_TIMEZONE: write "COOKIE_SECURE stays false (plain HTTP, see section 5). APP_TIMEZONE is Asia/Kolkata."
 - [ ] Linux server setup.
 - [ ] Production deployment.
 - [ ] Post-deployment checks
