@@ -737,8 +737,8 @@ git config --global core.autocrlf input
 
 3. Clone the repository and change to the project root:
 ```powershell
-git clone <repo-url> serviceDesk_TS
-cd serviceDesk_TS
+git clone https://github.com/Suryaeshwaran/ServiceDesk_TS.git ServiceDesk
+cd ServiceDesk
 ```
 
 4. Create and edit `.env`:
